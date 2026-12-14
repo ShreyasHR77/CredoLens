@@ -1,0 +1,57 @@
+from flask import Flask, jsonify
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.config import Config
+from app.extensions import cors, csrf, db, limiter, migrate
+
+
+def create_app(config_object=Config):
+    app = Flask(__name__, instance_relative_config=True)
+    app.config.from_object(config_object)
+    app.config["MAX_CONTENT_LENGTH"] = app.config["MAX_REQUEST_BYTES"]
+
+    db.init_app(app)
+    migrate.init_app(app, db)
+    csrf.init_app(app)
+    limiter.init_app(app)
+
+    origins = app.config["ALLOWED_ORIGINS"]
+    if origins:
+        cors.init_app(
+            app,
+            resources={r"/api/*": {"origins": origins}},
+            supports_credentials=True,
+            allow_headers=["Content-Type", "X-CSRFToken"],
+            methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        )
+
+    from app.models import AuthToken, User  # noqa: F401
+    from app.blueprints.auth.routes import auth_bp
+
+    app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
+
+    @app.get("/health")
+    def health():
+        try:
+            db.session.execute(text("SELECT 1"))
+            return jsonify({"status": "ok", "database": "connected"}), 200
+        except SQLAlchemyError:
+            app.logger.exception("Health check database failure")
+            return jsonify({"status": "unavailable"}), 503
+
+    @app.get("/api/v1/csrf")
+    def csrf_token():
+        from flask_wtf.csrf import generate_csrf
+
+        return jsonify({"csrf_token": generate_csrf()})
+
+    @app.errorhandler(413)
+    def request_too_large(_error):
+        return jsonify({"error": "Request is too large."}), 413
+
+    @app.errorhandler(429)
+    def rate_limited(_error):
+        return jsonify({"error": "Too many requests. Please try again later."}), 429
+
+    return app
