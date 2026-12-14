@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from email_validator import EmailNotValidError, validate_email
-from flask import Blueprint, current_app, jsonify, request, session
+from flask import Blueprint, current_app, jsonify, render_template_string, request, session
 from sqlalchemy import select
 
 from app.extensions import db, limiter
@@ -45,7 +45,7 @@ def _send_action_email(user, raw_token, purpose):
         lifetime_text = f"{current_app.config['PASSWORD_RESET_MINUTES']} minutes"
         action = "Reset password"
 
-    link = f"{current_app.config['APP_BASE_URL']}/auth/{path}?token={raw_token}"
+    link = f"{current_app.config['APP_BASE_URL']}/api/v1/auth/{path}?token={raw_token}"
     safe_link = link.replace("&", "&amp;").replace('"', "&quot;")
     html = (
         f"<p>{action} for your CredoLens account:</p>"
@@ -155,6 +155,77 @@ def me():
         session.clear()
         return jsonify({"user": None}), 200
     return jsonify({"user": user.to_dict()}), 200
+
+
+@auth_bp.get("/verify-email")
+def verify_email_page():
+    raw_token = request.args.get("token", "")
+    if not raw_token or len(raw_token) > 200:
+        return "Verification link is missing or invalid.", 400
+    return render_template_string(
+        """<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Verify email — CredoLens</title>
+        <body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#191919">
+        <h1>Verify your email</h1><p>Confirm this address to activate your CredoLens account.</p>
+        <button id="verify" type="button">Verify email address</button><p id="status" role="status"></p>
+        <script>
+        const token = {{ token|tojson }};
+        document.getElementById("verify").addEventListener("click", async () => {
+          const status = document.getElementById("status");
+          status.textContent = "Verifying…";
+          try {
+            const csrfResponse = await fetch("/api/v1/csrf", {credentials:"same-origin"});
+            const csrfData = await csrfResponse.json();
+            const response = await fetch("/api/v1/auth/verify-email", {
+              method:"POST", credentials:"same-origin",
+              headers:{"Content-Type":"application/json","X-CSRFToken":csrfData.csrf_token},
+              body:JSON.stringify({token})
+            });
+            const result = await response.json();
+            status.textContent = result.message || result.error || "Unable to verify email.";
+          } catch (_) { status.textContent = "Network error. Please try again."; }
+        });
+        </script></body></html>""",
+        token=raw_token,
+    )
+
+
+@auth_bp.get("/reset-password")
+def reset_password_page():
+    raw_token = request.args.get("token", "")
+    if not raw_token or len(raw_token) > 200:
+        return "Password reset link is missing or invalid.", 400
+    return render_template_string(
+        """<!doctype html><html lang="en"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Reset password — CredoLens</title>
+        <body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#191919">
+        <h1>Choose a new password</h1><p>Use at least 12 characters.</p>
+        <form id="reset-form"><label for="password">New password</label>
+        <input id="password" type="password" minlength="12" maxlength="128" required autocomplete="new-password">
+        <button type="submit">Update password</button></form><p id="status" role="status"></p>
+        <script>
+        const token = {{ token|tojson }};
+        document.getElementById("reset-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const status = document.getElementById("status");
+          status.textContent = "Updating password…";
+          try {
+            const csrfResponse = await fetch("/api/v1/csrf", {credentials:"same-origin"});
+            const csrfData = await csrfResponse.json();
+            const response = await fetch("/api/v1/auth/reset-password", {
+              method:"POST", credentials:"same-origin",
+              headers:{"Content-Type":"application/json","X-CSRFToken":csrfData.csrf_token},
+              body:JSON.stringify({token,password:document.getElementById("password").value})
+            });
+            const result = await response.json();
+            status.textContent = result.message || result.error || "Unable to reset password.";
+          } catch (_) { status.textContent = "Network error. Please try again."; }
+        });
+        </script></body></html>""",
+        token=raw_token,
+    )
 
 
 @auth_bp.post("/verify-email")
