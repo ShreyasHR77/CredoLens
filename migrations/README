@@ -1,0 +1,11 @@
+# Database migrations
+
+This directory is managed by Flask-Migrate/Alembic. After installing dependencies and configuring DATABASE_URL, generate the initial revision with:
+
+```bash
+flask --app wsgi:app db init
+flask --app wsgi:app db migrate -m "create users and auth tokens"
+flask --app wsgi:app db upgrade
+```
+
+Commit the generated env.py, script.py.mako, alembic.ini, and revision under versions/. Future model changes must be made through new migration revisions; do not edit an applied migration.
