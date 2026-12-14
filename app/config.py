@@ -1,0 +1,40 @@
+import os
+from datetime import timedelta
+from urllib.parse import urlparse
+
+
+def _database_url():
+    url = os.getenv("DATABASE_URL", "sqlite:///credo_lens.db")
+    if url.startswith("mysql://"):
+        url = url.replace("mysql://", "mysql+pymysql://", 1)
+    return url
+
+
+class Config:
+    SECRET_KEY = os.getenv("SECRET_KEY", "local-only-change-this-secret")
+    SQLALCHEMY_DATABASE_URI = _database_url()
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+    MAX_REQUEST_BYTES = 1024 * 1024
+    MAX_CONTENT_LENGTH = MAX_REQUEST_BYTES
+    WTF_CSRF_TIME_LIMIT = timedelta(hours=2)
+    WTF_CSRF_HEADERS = ["X-CSRFToken"]
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
+    SESSION_COOKIE_SAMESITE = "Lax"
+    PERMANENT_SESSION_LIFETIME = timedelta(hours=12)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+    BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+    BREVO_SENDER_EMAIL = os.getenv("BREVO_SENDER_EMAIL", "")
+    BREVO_SENDER_NAME = os.getenv("BREVO_SENDER_NAME", "CredoLens")
+    APP_BASE_URL = os.getenv("APP_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
+    PASSWORD_RESET_MINUTES = int(os.getenv("PASSWORD_RESET_MINUTES", "30"))
+    EMAIL_VERIFICATION_HOURS = int(os.getenv("EMAIL_VERIFICATION_HOURS", "24"))
+    AUTH_RATE_LIMIT = os.getenv("AUTH_RATE_LIMIT", "5 per minute")
+    ALLOWED_ORIGINS = [
+        item.strip() for item in os.getenv(
+            "ALLOWED_ORIGINS", "http://127.0.0.1:5000,http://localhost:5000"
+        ).split(",") if item.strip()
+    ]
+    JSON_SORT_KEYS = False
