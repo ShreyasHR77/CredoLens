@@ -1,13 +1,18 @@
-# Initial database migration setup
+# Database migrations
 
-The migrations directory is intentionally not pre-populated. Once dependencies are installed and DATABASE_URL is configured, initialize Flask-Migrate once:
+The repository includes an Alembic environment and an initial revision that creates the `users` and `auth_tokens` tables.
+
+After installing dependencies and configuring `DATABASE_URL`, apply the initial schema:
 
 ```bash
-flask --app wsgi:app db init
-flask --app wsgi:app db migrate -m "create users and auth tokens"
 flask --app wsgi:app db upgrade
 ```
 
-The first command creates the Alembic environment in `migrations/`; the second generates the initial revision from the SQLAlchemy models; the third applies it to the configured database. Commit the generated `migrations/` files. For later model changes, run `db migrate` and `db upgrade` without repeating `db init`.
+For future model changes, create and apply a new revision:
 
-Never edit a migration that has already been applied to a shared database. Create a new revision instead.
+```bash
+flask --app wsgi:app db migrate -m "describe the schema change"
+flask --app wsgi:app db upgrade
+```
+
+Review every generated migration before applying it. Commit migration revisions with the corresponding model changes. Never edit a migration that has already been applied to a shared database; create a new revision instead.
