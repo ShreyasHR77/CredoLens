@@ -16,7 +16,7 @@ Windows PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 ```
 
 macOS/Linux:
@@ -53,15 +53,20 @@ Do not commit `.env`.
 
 CredoLens sends messages through Brevo's HTTPS transactional email endpoint. It does not use SMTP. If Brevo is not configured, registration still creates the account but no verification email is sent; configure Brevo before expecting email verification to work.
 
-### 4. Initialize migrations and create the database schema
+### 4. Create the database tables
+
+The initial Alembic migration is already included. After configuring `DATABASE_URL`, apply it:
 
 ```bash
-flask --app wsgi:app db init
-flask --app wsgi:app db migrate -m "create users and auth tokens"
 flask --app wsgi:app db upgrade
 ```
 
-Run the migration commands only once for a new repository. Commit generated migration files.
+For later model changes, generate and apply a new revision:
+
+```bash
+flask --app wsgi:app db migrate -m "describe the schema change"
+flask --app wsgi:app db upgrade
+```
 
 ### 5. Start the server
 
