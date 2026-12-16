@@ -196,3 +196,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .results-empty span{display:inline-block;color:var(--accent);font-size:12px;font-weight:700}
 .button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:650px){.results-section{padding:58px 6%}.results-heading{display:block}.results-heading .button{margin-top:18px}.results-empty{padding:30px 20px}.results-empty h3{font-size:26px}}
+
+/* Ensure the input tabs remain clickable above surrounding panel layers */
+.tabs{position:relative;z-index:2;pointer-events:auto}
+.tabs .tab{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.tab-panel[hidden],.tab-panel.hidden{display:none!important}
