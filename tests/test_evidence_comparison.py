@@ -1,3 +1,4 @@
+from app.services.source_assessment import assess_source_record
 from app.services.evidence_comparison import (
     build_comparison_dossier,
     _compare_source,
@@ -78,3 +79,18 @@ def test_compare_endpoint_returns_dossier_without_verdict(client, monkeypatch):
     assert payload["verdict"] is None
     assert payload["score"] is None
     assert payload["claims"][0]["support_status"] == "not_determined"
+
+
+
+def test_source_record_assessment_reports_missing_metadata_without_credibility_score():
+    result = assess_source_record({
+        "title": "A research paper",
+        "doi": "10.1234/example",
+        "provider": "Crossref",
+        "url": "https://doi.org/10.1234/example",
+    })
+    assert result["metadata_completeness"] == "limited_record_details"
+    assert "publication" in result["metadata_fields_missing"]
+    assert "publisher" in result["metadata_fields_missing"]
+    assert "credibility score" in result["limitations"]
+    assert "score" not in result
