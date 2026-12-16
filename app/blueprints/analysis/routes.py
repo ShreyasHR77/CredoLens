@@ -1,6 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import limiter
+from app.services.evidence_retrieval import discover_evidence
 from app.services.content_extraction import (
     ContentExtractionError,
     extract_article,
@@ -49,3 +50,28 @@ def prepare_content():
     except Exception:
         current_app.logger.exception("Unexpected content preparation error")
         return jsonify({"error": "We could not prepare this content. Please try again."}), 500
+
+
+
+@analysis_bp.post("/discover")
+@limiter.limit("3 per minute")
+def discover_sources():
+    """Find scholarly source candidates for claims in already prepared text."""
+    data = request.get_json(silent=True) or {}
+    text = data.get("text")
+    if not isinstance(text, str) or len(text.strip()) < 20:
+        return jsonify({"error": "Provide at least 20 characters of prepared text."}), 400
+    if len(text) > 50_000:
+        return jsonify({"error": "Text must be 50,000 characters or fewer."}), 400
+
+    try:
+        result = discover_evidence(text)
+        return jsonify({
+            "analysis_ready": False,
+            "verdict": None,
+            "score": None,
+            **result,
+        }), 200
+    except Exception:
+        current_app.logger.exception("Unexpected scholarly evidence discovery error")
+        return jsonify({"error": "Evidence discovery could not be completed. Please try again."}), 500
