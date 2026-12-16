@@ -203,7 +203,7 @@ checkButton.addEventListener("click", () => {
       articleUrl.focus();
       return;
     }
-    if (!/^https?:\\/\\//i.test(articleUrl.value.trim())) {
+    if (!/^https?:\/\//i.test(articleUrl.value.trim())) {
       checkerNotice.textContent = "Use a web address beginning with http:// or https://.";
       articleUrl.focus();
       return;
