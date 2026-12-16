@@ -60,3 +60,15 @@
 .method-promise ul{padding-left:17px;margin:0}
 .method-promise li{font-size:11px;line-height:1.8;color:#62625b;padding:3px 0}
 @media(max-width:760px){.method-section{padding:58px 6%}.method-grid{grid-template-columns:1fr;margin-top:30px}.method-card{padding:21px 0}.method-card+.method-card{border-left:0;border-top:1px solid var(--line);padding-left:0}.method-card h3{font-size:23px}.method-promise{grid-template-columns:1fr;gap:16px;padding:22px 19px}.method-promise h3{font-size:25px}}
+
+
+/* Less decorative micro-copy, clearer essential text */
+.topline,.eyebrow,.note-top,.note-footer,.report-topline,.report-bottom{display:none!important}
+.process-step>.item-number{font-size:13px;letter-spacing:0;font-weight:700;color:var(--accent)}
+.field-label{font-size:12px;letter-spacing:.02em}
+.input-foot,.privacy-note,.notice,.account-label,.score-copy span,.source-item p,.report-caveat p,.method-card p,.method-promise li,.paper-check-note>p{font-size:13px;line-height:1.7}
+.score-copy strong,.source-item strong,.report-caveat strong{font-size:13px}
+.evidence-status{font-size:12px;letter-spacing:0}
+.source-item a{font-size:12px}
+.report-summary{font-size:14px}
+.section-aside{font-size:14px;line-height:1.7}
