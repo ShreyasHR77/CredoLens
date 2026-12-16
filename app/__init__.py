@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -30,6 +30,10 @@ def create_app(config_object=Config):
     from app.blueprints.auth.routes import auth_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
+
+    @app.get("/")
+    def home():
+        return render_template("index.html")
 
     @app.get("/health")
     def health():
