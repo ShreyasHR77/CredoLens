@@ -7,7 +7,13 @@ from app.extensions import cors, csrf, db, limiter, migrate
 
 
 def create_app(config_object=Config):
-    app = Flask(__name__, instance_relative_config=True)
+    # The frontend folders live at the repository root, alongside the app package.
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+        template_folder="../templates",
+        static_folder="../static",
+    )
     app.config.from_object(config_object)
     app.config["MAX_CONTENT_LENGTH"] = app.config["MAX_REQUEST_BYTES"]
 
