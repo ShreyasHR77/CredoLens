@@ -104,6 +104,19 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
+window.activateCredoLensTab = function (name) {
+  const tab = document.querySelector('.tabs .tab[data-tab="' + name + '"]');
+  if (!tab) return;
+  document.querySelectorAll(".tabs .tab").forEach((item) => {
+    const active = item === tab;
+    item.classList.toggle("active", active);
+    item.setAttribute("aria-selected", String(active));
+    item.tabIndex = active ? 0 : -1;
+  });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.id !== "panel-" + name);
+  });
+};
 const tabList = document.querySelector(".tabs");
 function activateTab(tab) {
   if (!tab || !tab.dataset.tab) return;
