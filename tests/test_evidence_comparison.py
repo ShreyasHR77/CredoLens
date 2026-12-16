@@ -48,3 +48,33 @@ def test_dossier_handles_no_sources():
         "relevant_sources": [],
     }]})
     assert result["claims"][0]["comparisons"] == []
+
+
+def test_compare_endpoint_returns_dossier_without_verdict(client, monkeypatch):
+    def fake_discover(_text):
+        return {
+            "claims": [{
+                "claim": "A sufficiently long factual claim for comparison.",
+                "sources": [],
+                "relevant_sources": [],
+                "source_count": 0,
+                "relevant_source_count": 0,
+            }],
+            "sources_found": 0,
+            "relevant_sources_found": 0,
+            "discovery_status": "no_candidates_found",
+        }
+
+    monkeypatch.setattr(
+        "app.blueprints.analysis.routes.discover_evidence", fake_discover
+    )
+    response = client.post(
+        "/api/v1/analysis/compare",
+        json={"text": "A sufficiently long factual claim for comparison."},
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["analysis_ready"] is False
+    assert payload["verdict"] is None
+    assert payload["score"] is None
+    assert payload["claims"][0]["support_status"] == "not_determined"
