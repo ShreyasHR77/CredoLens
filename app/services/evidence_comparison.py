@@ -1,3 +1,5 @@
+from app.services.source_assessment import assess_source_record
+
 """Prepare a transparent claim-to-source comparison dossier.
 
 Term overlap is only a navigation aid. It cannot establish whether a source
@@ -40,6 +42,7 @@ def _compare_source(claim, source):
         overlap = "low_text_overlap"
     return {
         "source": source,
+        "source_record_assessment": assess_source_record(source),
         "text_overlap": overlap,
         "term_coverage": coverage,
         "matched_terms": matched,
