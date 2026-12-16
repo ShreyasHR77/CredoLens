@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "CredoLens",
+  "version": "0.1.0",
+  "description": "Check claims on a page when you choose.",
+  "permissions": ["activeTab", "scripting", "sidePanel"],
+  "host_permissions": [],
+  "background": {"service_worker": "service-worker.js"},
+  "action": {"default_title": "Open CredoLens"},
+  "side_panel": {"default_path": "panel.html"},
+  "content_scripts": [{"matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle"}]
+}
