@@ -67,7 +67,7 @@ def _screen_source(claim, source):
     )
     # Abstracts are useful for review, but keep the API response bounded.
     if abstract:
-        source["abstract_excerpt"] = re.sub(r"\\s+", " ", abstract).strip()[:1200]
+        source["abstract_excerpt"] = re.sub(r"\s+", " ", abstract).strip()[:1200]
     source.pop("abstract", None)
     return source
 
@@ -76,21 +76,21 @@ def extract_claims(text, limit=MAX_CLAIMS):
     """Split submitted text into sentence-level factual claim candidates."""
     if not isinstance(text, str):
         return []
-    cleaned = re.sub(r"\\s+", " ", text).strip()
+    cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
         return []
 
-    parts = re.split(r"(?<=[.!?])\\s+(?=[A-Z0-9\"'])", cleaned)
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", cleaned)
     claims = []
     seen = set()
     for part in parts:
-        candidate = part.strip(" \\t\\r\\n•-")
+        candidate = part.strip(" \t\r\n•-")
         if len(candidate) < 35:
             continue
         # Discard generic commentary that describes the text rather than
         # making a checkable statement about the world.
         if re.match(
-            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\\b",
+            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\b",
             candidate,
             flags=re.IGNORECASE,
         ):
