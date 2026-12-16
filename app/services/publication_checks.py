@@ -12,7 +12,7 @@ CROSSREF_WORKS = "https://api.crossref.org/works"
 OPENALEX_WORKS = "https://api.openalex.org/works"
 TIMEOUT = (4, 10)
 HEADERS = {"User-Agent": "CredoLens/1.0 (publication metadata checks)"}
-DOI_PATTERN = re.compile(r"10\\.\\d{4,9}/[-._;()/:A-Z0-9]+", re.IGNORECASE)
+DOI_PATTERN = re.compile(r"10\.\d{4,9}/[-._;()/:A-Z0-9]+", re.IGNORECASE)
 
 
 def normalize_doi(value):
@@ -20,7 +20,7 @@ def normalize_doi(value):
     if not isinstance(value, str):
         return None
     candidate = value.strip()
-    candidate = re.sub(r"^https?://(dx\\.)?doi\\.org/", "", candidate, flags=re.I)
+    candidate = re.sub(r"^https?://(dx\.)?doi\.org/", "", candidate, flags=re.I)
     match = DOI_PATTERN.search(candidate)
     if not match:
         return None
