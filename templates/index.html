@@ -11,7 +11,6 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <div class="topline"><span>INDEPENDENT THINKING STARTS HERE</span><span>AN EVIDENCE-FIRST READING TOOL</span></div>
   <header class="site-header">
     <a class="brand" href="/" aria-label="CredoLens home"><span class="brand-mark">C</span><span>CredoLens</span></a>
     <nav class="main-nav" aria-label="Main navigation">
@@ -29,23 +28,20 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-line"></span> THINK CLEARLY. CHECK CAREFULLY.</p>
         <h1>Read beyond<br>the <em>headline.</em></h1>
         <p class="hero-description">A claim can sound convincing and still be wrong. CredoLens helps you examine what is being said, what supports it, and what remains uncertain.</p>
         <a class="text-link" href="#checker">Check a claim <span aria-hidden="true">↘</span></a>
       </div>
       <aside class="hero-note">
-        <div class="note-top"><span>THE CREDOLENS STANDARD</span><span>01 / 03</span></div>
         <div class="note-rule"></div>
         <p class="note-quote">“A confident answer is not the same as good evidence.”</p>
         <p class="note-small">We show the sources behind a finding. When the evidence is weak, we say so.</p>
-        <div class="note-footer"><span>CLAIMS</span><span>SOURCES</span><span>CONTEXT</span></div>
       </aside>
     </section>
 
     <section class="checker-section" id="checker">
       <div class="section-heading">
-        <div><p class="eyebrow">START WITH THE MATERIAL</p><h2>What would you like to check?</h2></div>
+        <div><h2>What would you like to check?</h2></div>
         <p class="section-aside">Choose a format. Your content is only submitted when you ask us to check it.</p>
       </div>
       <div class="checker-panel">
@@ -62,30 +58,29 @@
         <div class="tab-panel hidden" id="panel-url" role="tabpanel">
           <label class="field-label" for="article-url">ARTICLE WEB ADDRESS</label>
           <input id="article-url" type="url" placeholder="https://example.com/article">
-          <p class="field-help">Use the public article link. CredoLens will only retrieve a page after you request a check.</p>
+          
         </div>
         <div class="tab-panel hidden" id="panel-pdf" role="tabpanel">
           <label class="field-label" for="research-file">UPLOAD A RESEARCH PAPER</label>
           <label class="upload-box" for="research-file"><span class="upload-symbol">↑</span><strong>Choose a PDF file</strong><span>PDF format · up to 10 MB</span><span id="file-name" class="file-name">No file selected</span></label>
           <input class="visually-hidden" id="research-file" type="file" accept="application/pdf">
-          <p class="field-help">Paper metadata and retraction checks will be included as the research workflow is added.</p>
+          
         </div>
-        <div class="checker-bottom"><span class="privacy-note">↳ Nothing is sent until you press the button.</span><button class="button button-dark button-check" id="check-button" type="button">Check credibility <span aria-hidden="true">→</span></button></div>
-        <p class="notice" id="checker-notice" role="status">The analysis engine is being built. This input panel is ready; claim checking will be connected in the next development phase.</p>
+        <div class="checker-bottom"><span class="privacy-note">Your content is sent only when you choose Check credibility.</span><button class="button button-dark button-check" id="check-button" type="button">Check credibility <span aria-hidden="true">→</span></button></div>
+        <p class="notice" id="checker-notice" role="status">Live claim checking is not available yet.</p>
       </div>
     </section>
 
 
     <section class="sample-section" id="sample-report">
       <div class="section-heading">
-        <div><p class="eyebrow">A REPORT, MADE TRANSPARENT</p><h2>See what a check looks like.</h2></div>
+        <div><h2>See what a check looks like.</h2></div>
         <p class="section-aside">A preview of how claims, evidence and uncertainty will be presented. This is an illustrative example, not a live analysis.</p>
       </div>
       <article class="report-preview" aria-label="Illustrative fact-check report">
-        <div class="report-topline"><span> CREDOLENS / SAMPLE REPORT</span><span>ILLUSTRATIVE · NOT A LIVE CHECK</span></div>
         <div class="report-main">
           <div class="report-result">
-            <div class="verdict-label"><span class="verdict-dot"></span> VERDICT</div>
+            <div class="verdict-label"><span class="verdict-dot"></span> Verdict</div>
             <h3>Supported</h3>
             <p class="report-summary">The claim is accurate under the stated condition. The boiling point changes with atmospheric pressure and purity.</p>
             <div class="score-block">
@@ -94,9 +89,9 @@
             </div>
           </div>
           <div class="report-detail">
-            <p class="field-label">CLAIM EXAMINED · 01</p>
+            
             <blockquote>“Pure water boils at 100°C at standard atmospheric pressure.”</blockquote>
-            <div class="evidence-heading"><span class="field-label">EVIDENCE</span><span class="evidence-status">SUPPORTS THE CLAIM</span></div>
+            <div class="evidence-heading"><span class="field-label">Evidence</span><span class="evidence-status">Supports the claim</span></div>
             <div class="source-item">
               <span class="source-index">01</span>
               <div><strong>NIST Chemistry WebBook</strong><p>Reference data for water, including phase-change properties.</p><a href="https://webbook.nist.gov/cgi/cbook.cgi?ID=C7732185&Mask=4" target="_blank" rel="noopener noreferrer">Open source ↗</a></div>
@@ -104,24 +99,23 @@
             <div class="report-caveat"><strong>Context to keep in mind</strong><p>“100°C” assumes standard atmospheric pressure. At different pressures, water's boiling point changes.</p></div>
           </div>
         </div>
-        <div class="report-bottom"><span>ONE CLAIM · SOURCE TRACEABLE</span><span>EXAMPLE FORMAT ONLY</span></div>
       </article>
     </section>
 
     <section class="how-section" id="how-it-works">
       <div class="section-heading">
-        <div><p class="eyebrow">OUR CHECKING PROCESS</p><h2>From a claim to its evidence.</h2></div>
+        <div><h2>From a claim to its evidence.</h2></div>
         <p class="section-aside">A structured review designed to make each step understandable and each conclusion traceable.</p>
       </div>
       <div class="process-list">
-        <article class="process-step"><span class="item-number">01 / IDENTIFY</span><div><h3>Break down the material</h3><p>Extract specific, checkable claims from the article or passage. Opinions and predictions are treated differently from factual statements.</p></div></article>
-        <article class="process-step"><span class="item-number">02 / INVESTIGATE</span><div><h3>Find independent sources</h3><p>Look for relevant primary documents, established reference sources and independent reporting. A generated answer is never treated as proof.</p></div></article>
-        <article class="process-step"><span class="item-number">03 / COMPARE</span><div><h3>Weigh what the sources say</h3><p>Compare supporting and conflicting evidence, check dates and context, and distinguish direct evidence from repetition or commentary.</p></div></article>
-        <article class="process-step"><span class="item-number">04 / ASSESS</span><div><h3>Explain the strength of evidence</h3><p>Consider source quality, relevance, agreement and important limitations. Missing or weak evidence should lower confidence.</p></div></article>
-        <article class="process-step"><span class="item-number">05 / REPORT</span><div><h3>Show the finding and its limits</h3><p>Present a verdict, a reasoned score, claim-by-claim findings, source links and warning signs. If the evidence is insufficient, say so.</p></div></article>
+        <article class="process-step"><span class="item-number">01</span><div><h3>Break down the material</h3><p>Extract specific, checkable claims from the article or passage. Opinions and predictions are treated differently from factual statements.</p></div></article>
+        <article class="process-step"><span class="item-number">02</span><div><h3>Find independent sources</h3><p>Look for relevant primary documents, established reference sources and independent reporting. A generated answer is never treated as proof.</p></div></article>
+        <article class="process-step"><span class="item-number">03</span><div><h3>Weigh what the sources say</h3><p>Compare supporting and conflicting evidence, check dates and context, and distinguish direct evidence from repetition or commentary.</p></div></article>
+        <article class="process-step"><span class="item-number">04</span><div><h3>Explain the strength of evidence</h3><p>Consider source quality, relevance, agreement and important limitations. Missing or weak evidence should lower confidence.</p></div></article>
+        <article class="process-step"><span class="item-number">05</span><div><h3>Show the finding and its limits</h3><p>Present a verdict, a reasoned score, claim-by-claim findings, source links and warning signs. If the evidence is insufficient, say so.</p></div></article>
       </div>
       <aside class="paper-check-note">
-        <div><p class="eyebrow">FOR RESEARCH PAPERS</p><h3>Check the paper, not just the abstract.</h3></div>
+        <div><h3>Check research papers, too.</h3></div>
         <p>CredoLens is being designed to look up DOI metadata, identify the journal or publication record, and check available retraction information through scholarly data sources such as Crossref and OpenAlex. A missing record is not, by itself, proof that a paper is invalid.</p>
       </aside>
     </section>
@@ -129,28 +123,28 @@
 
     <section class="method-section" id="principles">
       <div class="section-heading">
-        <div><p class="eyebrow">HOW WE JUDGE THE EVIDENCE</p><h2>Not all sources carry the same weight.</h2></div>
+        <div><h2>Not all sources carry the same weight.</h2></div>
         <p class="section-aside">We look at where information comes from, how well it supports a claim and what may be missing.</p>
       </div>
       <div class="method-grid">
         <article class="method-card">
-          <span class="item-number">01 / WHERE IT COMES FROM</span>
+          
           <h3>Prefer information close to the facts.</h3>
           <p>Original research, official records and direct statements can provide strong evidence. Reliable reporting can add useful context and explain what those records mean.</p>
         </article>
         <article class="method-card">
-          <span class="item-number">02 / HOW WELL IT FITS</span>
+          
           <h3>Check whether the source proves this claim.</h3>
           <p>A source may be trustworthy but still not support the exact statement. We consider its date, subject, methods and the context around the information.</p>
         </article>
         <article class="method-card">
-          <span class="item-number">03 / WHAT ELSE EXISTS</span>
+          
           <h3>Look for agreement and disagreement.</h3>
           <p>We compare independent sources and show important differences. Several websites repeating the same original report do not automatically count as several independent confirmations.</p>
         </article>
       </div>
       <div class="method-promise">
-        <div><p class="eyebrow">WHAT YOU CAN EXPECT</p><h3>Clear findings. No made-up proof.</h3></div>
+        <div><h3>Clear findings. No made-up proof.</h3></div>
         <ul>
           <li>Links so you can open and review the sources yourself.</li>
           <li>Clear notes when information is old, limited or disputed.</li>
@@ -160,14 +154,14 @@
       </div>
     </section>
 
-    <section class="principles-band" id="editorial-promise"><p class="eyebrow">OUR EDITORIAL PROMISE</p><h2>When evidence is not enough,<br><em>we will say so.</em></h2><p>Supported. Disputed. False. Not enough evidence. Every conclusion should be traceable to sources you can inspect.</p></section>
+    <section class="principles-band" id="editorial-promise"><h2>When evidence is not enough,<br><em>we will say so.</em></h2><p>Supported. Disputed. False. Not enough evidence. Every conclusion should be traceable to sources you can inspect.</p></section>
   </main>
 
   <footer class="site-footer"><a class="brand" href="/"><span class="brand-mark">C</span><span>CredoLens</span></a><span>Read critically. Verify responsibly.</span><span>© <span id="year"></span> CredoLens</span></footer>
 
   <dialog class="auth-dialog" id="auth-dialog">
     <form method="dialog" class="dialog-close-row"><button class="close-button" aria-label="Close">×</button></form>
-    <p class="eyebrow" id="auth-eyebrow">YOUR READING DESK</p>
+    
     <h2 id="auth-title">Welcome back.</h2>
     <p class="dialog-description" id="auth-description">Sign in to your CredoLens account.</p>
     <form id="auth-form">
