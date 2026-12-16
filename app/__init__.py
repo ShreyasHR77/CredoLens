@@ -34,8 +34,10 @@ def create_app(config_object=Config):
 
     from app.models import AuthToken, User  # noqa: F401
     from app.blueprints.auth.routes import auth_bp
+    from app.blueprints.analysis.routes import analysis_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
+    app.register_blueprint(analysis_bp, url_prefix="/api/v1/analysis")
 
     @app.get("/")
     def home():
