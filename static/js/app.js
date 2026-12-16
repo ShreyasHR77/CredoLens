@@ -122,8 +122,74 @@ document.getElementById("research-file").addEventListener("change", (event) => {
   const file = event.target.files[0];
   document.getElementById("file-name").textContent = file ? file.name : "No file selected";
 });
-document.getElementById("check-button").addEventListener("click", () => {
-  document.getElementById("checker-notice").textContent = "The analysis engine is not connected yet. Your content has not been sent or uploaded.";
+const checkerNotice = document.getElementById("checker-notice");
+const checkButton = document.getElementById("check-button");
+const articleUrl = document.getElementById("article-url");
+const researchFile = document.getElementById("research-file");
+const MAX_TEXT_LENGTH = 50000;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+claimText.setAttribute("maxlength", String(MAX_TEXT_LENGTH));
+claimText.addEventListener("input", () => {
+  document.getElementById("text-count").textContent = claimText.value.length.toLocaleString() + " / " + MAX_TEXT_LENGTH.toLocaleString() + " characters";
+});
+researchFile.addEventListener("change", () => {
+  const file = researchFile.files[0];
+  document.getElementById("file-name").textContent = file ? file.name : "No file selected";
+  if (file && (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf"))) {
+    researchFile.value = "";
+    document.getElementById("file-name").textContent = "No file selected";
+    checkerNotice.textContent = "Please choose a valid PDF file.";
+  } else if (file && file.size > MAX_FILE_SIZE) {
+    researchFile.value = "";
+    document.getElementById("file-name").textContent = "No file selected";
+    checkerNotice.textContent = "The PDF must be 10 MB or smaller.";
+  } else if (file) {
+    checkerNotice.textContent = "PDF selected. It will not be uploaded until you choose Check credibility.";
+  }
+});
+articleUrl.addEventListener("input", () => {
+  if (articleUrl.value && !articleUrl.validity.valid) checkerNotice.textContent = "Enter a valid web address starting with https://.";
+  else checkerNotice.textContent = "";
+});
+checkButton.addEventListener("click", () => {
+  const activeTab = document.querySelector(".tab.active").dataset.tab;
+  if (activeTab === "text" && !claimText.value.trim()) {
+    checkerNotice.textContent = "Paste an article or claim before continuing.";
+    claimText.focus();
+    return;
+  }
+  if (activeTab === "text" && claimText.value.trim().length < 20) {
+    checkerNotice.textContent = "Please add a little more context (at least 20 characters).";
+    claimText.focus();
+    return;
+  }
+  if (activeTab === "url") {
+    if (!articleUrl.value.trim() || !articleUrl.validity.valid) {
+      checkerNotice.textContent = "Enter a valid article URL before continuing.";
+      articleUrl.focus();
+      return;
+    }
+    if (!/^https?:\\/\\//i.test(articleUrl.value.trim())) {
+      checkerNotice.textContent = "Use a web address beginning with http:// or https://.";
+      articleUrl.focus();
+      return;
+    }
+  }
+  if (activeTab === "pdf") {
+    const file = researchFile.files[0];
+    if (!file) { checkerNotice.textContent = "Choose a research PDF before continuing."; return; }
+    if (file.type !== "application/pdf" || !file.name.toLowerCase().endsWith(".pdf") || file.size > MAX_FILE_SIZE) {
+      checkerNotice.textContent = "Choose a valid PDF file no larger than 10 MB."; return;
+    }
+  }
+  checkerNotice.textContent = "Your input is valid. The analysis service is not connected yet, so nothing has been sent.";
+  document.getElementById("results-view").classList.remove("hidden");
+  document.getElementById("results-view").scrollIntoView({behavior:"smooth",block:"start"});
+});
+document.getElementById("new-check-button").addEventListener("click", () => {
+  document.getElementById("results-view").classList.add("hidden");
+  document.getElementById("checker").scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("year").textContent = new Date().getFullYear();
 document.getElementById("menu-toggle").addEventListener("click", (event) => {
