@@ -104,15 +104,35 @@ logoutButton.addEventListener("click", async () => {
   }
 });
 
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach((item) => {
-      item.classList.toggle("active", item === tab);
-      item.setAttribute("aria-selected", item === tab ? "true" : "false");
-    });
-    document.querySelectorAll(".tab-panel").forEach((panel) => panel.classList.add("hidden"));
-    document.getElementById("panel-" + tab.dataset.tab).classList.remove("hidden");
+const tabList = document.querySelector(".tabs");
+function activateTab(tab) {
+  if (!tab || !tab.dataset.tab) return;
+  document.querySelectorAll(".tabs .tab").forEach((item) => {
+    const selected = item === tab;
+    item.classList.toggle("active", selected);
+    item.setAttribute("aria-selected", String(selected));
+    item.tabIndex = selected ? 0 : -1;
   });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("hidden", panel.id !== "panel-" + tab.dataset.tab);
+  });
+}
+tabList.addEventListener("click", (event) => {
+  const tab = event.target.closest(".tab[data-tab]");
+  if (tab) activateTab(tab);
+});
+tabList.addEventListener("keydown", (event) => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const tabs = [...tabList.querySelectorAll(".tab")];
+  const current = tabs.indexOf(document.activeElement);
+  let next = current;
+  if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
+  if (event.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+  if (event.key === "Home") next = 0;
+  if (event.key === "End") next = tabs.length - 1;
+  event.preventDefault();
+  tabs[next].focus();
+  activateTab(tabs[next]);
 });
 const claimText = document.getElementById("claim-text");
 claimText.addEventListener("input", () => {
