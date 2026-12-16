@@ -1,7 +1,8 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import limiter
-from app.services.evidence_retrieval import discover_evidence\nfrom app.services.publication_checks import check_publications
+from app.services.evidence_retrieval import discover_evidence
+from app.services.publication_checks import check_publications
 from app.services.content_extraction import (
     ContentExtractionError,
     extract_article,
