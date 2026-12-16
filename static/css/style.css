@@ -72,3 +72,14 @@
 .source-item a{font-size:12px}
 .report-summary{font-size:14px}
 .section-aside{font-size:14px;line-height:1.7}
+
+/* Frequently asked questions */
+.faq-section{padding:76px 10%;background:var(--paper);border-top:1px solid var(--line)}
+.faq-list{border-top:1px solid var(--ink);max-width:900px}
+.faq-list details{border-bottom:1px solid var(--line);padding:0}
+.faq-list summary{list-style:none;cursor:pointer;font:600 22px/1.25 var(--serif);padding:20px 34px 20px 0;position:relative}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary:after{content:"+";position:absolute;right:4px;top:17px;color:var(--accent);font:400 25px var(--sans)}
+.faq-list details[open] summary:after{content:"−"}
+.faq-list details p{max-width:700px;margin:0;padding:0 30px 20px 0;color:var(--muted);font-size:14px;line-height:1.75}
+@media(max-width:650px){.faq-section{padding:58px 6%}.faq-list summary{font-size:19px;padding:18px 30px 18px 0}.faq-list details p{font-size:13px}}
