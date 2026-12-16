@@ -99,3 +99,86 @@
   .method-section{background:#f5f2eb}
   .faq-section{background:#fffefa}
 }
+
+
+/* Final visual polish: stronger hierarchy, warmer surfaces and clearer sections */
+:root{
+  --paper:#f3f0e8;
+  --white:#fffdf8;
+  --ink:#20211f;
+  --muted:#696a63;
+  --line:#d6d0c5;
+  --accent:#a4422f;
+}
+body{background:var(--paper)}
+.site-header{background:rgba(255,253,248,.92);position:sticky;top:0;z-index:20;backdrop-filter:blur(12px)}
+.brand-mark{background:var(--accent);color:#fffdf8}
+.main-nav a{font-size:13px}
+.hero{min-height:570px;padding-top:105px;padding-bottom:115px}
+.hero h1{max-width:760px}
+.hero-note{box-shadow:12px 12px 0 #e5ded1;transform:rotate(1deg)}
+.checker-section{padding-top:88px;padding-bottom:90px}
+.checker-panel{max-width:1080px;margin:auto;padding:0 34px 28px;background:#f4f0e7;border-color:#d3cbbd;box-shadow:0 16px 40px rgba(48,39,27,.06)}
+.section-heading{max-width:1080px;margin-left:auto;margin-right:auto}
+.section-heading h2{max-width:760px}
+.tab{font-size:13px;padding-top:20px;padding-bottom:16px}
+textarea,input{border-radius:3px;background:#fffefa}
+.upload-box{border-radius:3px;transition:border-color .2s,background .2s}
+.upload-box:hover{border-color:var(--accent);background:#fffaf1}
+.button{border-radius:2px}
+.button-dark{background:var(--ink)}
+.button-dark:hover{background:var(--accent)}
+.sample-section{padding-top:88px;padding-bottom:92px}
+.report-preview{max-width:1080px;margin:auto;box-shadow:0 18px 45px rgba(48,39,27,.07);overflow:hidden}
+.report-result{background:#e9e4da}
+.report-detail{background:#fffdf8}
+.score-number{color:var(--accent)}
+.how-section{padding-top:90px;padding-bottom:92px}
+.process-list{max-width:1080px;margin-left:auto;margin-right:auto}
+.process-step{grid-template-columns:110px 1fr;padding:30px 22px;transition:background .2s}
+.process-step:hover{background:#f5f1e8}
+.process-step h3{font-size:29px}
+.paper-check-note{max-width:1080px;margin-left:auto;margin-right:auto;background:#e8e1d5;border-left:4px solid var(--accent);padding:32px 35px}
+.method-section{padding:92px 8%;background:#eee9df}
+.method-section>.section-heading{max-width:1080px}
+.method-grid{max-width:1080px;margin:42px auto 0;border:0;gap:16px}
+.method-card,.method-card+.method-card{position:relative;background:#fffdf8;border:1px solid #d9d2c6;padding:30px 27px 32px;min-height:220px}
+.method-card:before{content:"";display:block;width:38px;height:3px;background:var(--accent);margin-bottom:23px}
+.method-card h3{font-size:25px;line-height:1.16;margin:0 0 14px}
+.method-card p{font-size:14px;line-height:1.75;color:#62625b}
+.method-promise{max-width:1080px;margin:20px auto 0;background:#242522;color:#fffdf8;border:0;padding:34px 38px;align-items:center}
+.method-promise h3{font-size:31px;color:#fffdf8;margin:0}
+.method-promise ul{padding-left:19px}
+.method-promise li{font-size:14px;color:#e2ded5;line-height:1.8}
+.method-promise li::marker{color:#d18a73}
+.faq-section{padding-top:86px;padding-bottom:92px;background:#fffdf8}
+.faq-section>.section-heading{max-width:1080px}
+.faq-list{max-width:1080px;margin:0 auto;border-top:1px solid #bdb5a8}
+.faq-list details{transition:background .2s}
+.faq-list details[open]{background:#f7f3eb;padding-left:15px;padding-right:15px}
+.faq-list summary{font-size:23px;padding-top:23px;padding-bottom:23px}
+.faq-list details p{font-size:14px;line-height:1.8}
+.site-footer{background:#e9e4da;padding-top:30px;padding-bottom:30px}
+.site-footer .brand-mark{background:var(--ink)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(max-width:760px){
+ .hero{min-height:0;padding-top:72px;padding-bottom:78px}
+ .checker-section,.sample-section,.how-section,.faq-section{padding-top:62px;padding-bottom:65px}
+ .checker-panel{padding-left:17px;padding-right:17px}
+ .process-step{grid-template-columns:42px 1fr;padding:22px 8px;gap:14px}
+ .process-step h3{font-size:24px}
+ .paper-check-note{padding:24px 21px}
+ .method-section{padding:64px 6%}
+ .method-grid{grid-template-columns:1fr;gap:12px;margin-top:30px}
+ .method-card,.method-card+.method-card{min-height:0;padding:25px 22px}
+ .method-promise{padding:26px 22px;gap:15px}
+ .method-promise h3{font-size:26px}
+ .faq-list summary{font-size:20px}
+}
+@media(max-width:650px){
+ .site-header{backdrop-filter:none}
+ .hero-note{transform:none}
+ .header-actions .button{font-size:10px}
+ .main-nav{background:#fffdf8}
+ .site-footer{background:#e9e4da}
+}
