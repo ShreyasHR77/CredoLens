@@ -2,6 +2,7 @@ from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import limiter
 from app.services.evidence_retrieval import discover_evidence
+from app.services.evidence_comparison import build_comparison_dossier
 from app.services.publication_checks import check_publications
 from app.services.content_extraction import (
     ContentExtractionError,
@@ -77,6 +78,31 @@ def discover_sources():
         current_app.logger.exception("Unexpected scholarly evidence discovery error")
         return jsonify({"error": "Evidence discovery could not be completed. Please try again."}), 500
 
+
+
+@analysis_bp.post("/compare")
+@limiter.limit("3 per minute")
+def compare_claim_evidence():
+    """Create a preliminary text-overlap dossier; do not generate verdicts."""
+    data = request.get_json(silent=True) or {}
+    text = data.get("text")
+    if not isinstance(text, str) or len(text.strip()) < 20:
+        return jsonify({"error": "Provide at least 20 characters of prepared text."}), 400
+    if len(text) > 50_000:
+        return jsonify({"error": "Text must be 50,000 characters or fewer."}), 400
+
+    try:
+        discovery = discover_evidence(text)
+        dossier = build_comparison_dossier(discovery)
+        return jsonify({
+            "discovery_status": discovery.get("discovery_status"),
+            "sources_found": discovery.get("sources_found", 0),
+            "relevant_sources_found": discovery.get("relevant_sources_found", 0),
+            **dossier,
+        }), 200
+    except Exception:
+        current_app.logger.exception("Unexpected claim evidence comparison error")
+        return jsonify({"error": "The comparison dossier could not be prepared. Please try again."}), 500
 
 
 @analysis_bp.post("/publication-check")
