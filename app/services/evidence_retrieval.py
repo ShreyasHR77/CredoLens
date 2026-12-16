@@ -1,7 +1,8 @@
-"""Discover scholarly source candidates for claims without deciding their truth.
+"""Discover and screen scholarly source candidates without deciding claim truth.
 
-Crossref and OpenAlex results are discovery leads, not proof. This module
-never assigns a verdict or credibility score.
+Crossref and OpenAlex records are discovery leads, not proof. Relevance
+screening is a transparent lexical heuristic and must not be treated as
+semantic verification or a verdict.
 """
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -13,25 +14,86 @@ OPENALEX_URL = "https://api.openalex.org/works"
 REQUEST_TIMEOUT = (4, 10)
 MAX_CLAIMS = 5
 MAX_RESULTS_PER_PROVIDER = 3
+MIN_RELEVANCE_SCORE = 0.18
 USER_AGENT = "CredoLens/1.0 (scholarly evidence discovery)"
+STOP_WORDS = {
+    "about", "after", "also", "among", "because", "been", "being", "between",
+    "could", "does", "from", "have", "into", "more", "most", "over", "should",
+    "that", "their", "there", "these", "they", "this", "those", "through",
+    "under", "very", "what", "when", "where", "which", "while", "with",
+    "would", "your", "claim", "claims", "evidence", "scientific",
+}
+
+
+def _tokens(value):
+    return {
+        token for token in re.findall(r"[a-z0-9]{3,}", (value or "").casefold())
+        if token not in STOP_WORDS
+    }
+
+
+def _abstract_from_openalex(inverted_index):
+    """Rebuild OpenAlex's position-indexed abstract, when it is available."""
+    if not isinstance(inverted_index, dict):
+        return None
+    positioned = []
+    for word, positions in inverted_index.items():
+        if isinstance(positions, list):
+            positioned.extend((position, word) for position in positions)
+    if not positioned:
+        return None
+    positioned.sort(key=lambda item: item[0])
+    return " ".join(word for _, word in positioned)[:12000]
+
+
+def _relevance(claim, title, abstract=None):
+    """Return a conservative lexical overlap score, not a truth assessment."""
+    claim_terms = _tokens(claim)
+    if not claim_terms:
+        return 0.0
+    title_terms = _tokens(title)
+    abstract_terms = _tokens(abstract or "")
+    title_overlap = len(claim_terms & title_terms) / len(claim_terms)
+    abstract_overlap = len(claim_terms & abstract_terms) / len(claim_terms)
+    return round(min(1.0, title_overlap * 0.7 + abstract_overlap * 0.3), 3)
+
+
+def _screen_source(claim, source):
+    abstract = source.get("abstract")
+    score = _relevance(claim, source.get("title", ""), abstract)
+    source["relevance_score"] = score
+    source["relevance_status"] = (
+        "potentially_relevant" if score >= MIN_RELEVANCE_SCORE else "low_relevance"
+    )
+    # Abstracts are useful for review, but keep the API response bounded.
+    if abstract:
+        source["abstract_excerpt"] = re.sub(r"\\s+", " ", abstract).strip()[:1200]
+    source.pop("abstract", None)
+    return source
 
 
 def extract_claims(text, limit=MAX_CLAIMS):
-    """Split submitted text into short, reviewable sentence-level candidates."""
+    """Split submitted text into sentence-level factual claim candidates."""
     if not isinstance(text, str):
         return []
-    cleaned = re.sub(r"\s+", " ", text).strip()
+    cleaned = re.sub(r"\\s+", " ", text).strip()
     if not cleaned:
         return []
 
-    # Split on sentence-ending punctuation followed by whitespace and a
-    # likely sentence start. This intentionally favors precision over recall.
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", cleaned)
+    parts = re.split(r"(?<=[.!?])\\s+(?=[A-Z0-9\"'])", cleaned)
     claims = []
     seen = set()
     for part in parts:
-        candidate = part.strip(" \t\r\n•-")
+        candidate = part.strip(" \\t\\r\\n•-")
         if len(candidate) < 35:
+            continue
+        # Discard generic commentary that describes the text rather than
+        # making a checkable statement about the world.
+        if re.match(
+            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\\b",
+            candidate,
+            flags=re.IGNORECASE,
+        ):
             continue
         normalized = candidate.casefold()
         if normalized in seen:
@@ -66,6 +128,9 @@ def _search_crossref(claim):
         doi = item.get("DOI")
         if not title or not doi:
             continue
+        abstract = item.get("abstract")
+        if abstract:
+            abstract = re.sub(r"<[^>]+>", " ", abstract)
         results.append({
             "provider": "Crossref",
             "title": title,
@@ -75,6 +140,7 @@ def _search_crossref(claim):
             "publication": (item.get("container-title") or [""])[0] or None,
             "publisher": item.get("publisher"),
             "source_type": "scholarly_record",
+            "abstract": abstract,
         })
     return results
 
@@ -105,12 +171,13 @@ def _search_openalex(claim):
             "publication": source.get("display_name"),
             "publisher": None,
             "source_type": "scholarly_record",
+            "abstract": _abstract_from_openalex(item.get("abstract_inverted_index")),
         })
     return results
 
 
 def discover_for_claim(claim):
-    """Return deduplicated scholarly discovery leads for one claim."""
+    """Return deduplicated and relevance-screened scholarly discovery leads."""
     results = []
     errors = []
     searches = (_search_crossref, _search_openalex)
@@ -126,36 +193,53 @@ def discover_for_claim(claim):
     for result in results:
         key = (result.get("doi") or result.get("url") or result["title"]).casefold()
         unique.setdefault(key, result)
-    return list(unique.values()), errors
+    screened = [_screen_source(claim, source) for source in unique.values()]
+    screened.sort(key=lambda source: source["relevance_score"], reverse=True)
+    return screened, errors
 
 
 def discover_evidence(text):
-    """Search scholarly indexes for extracted claims; never infer a verdict."""
+    """Search scholarly indexes and screen relevance; never infer a verdict."""
     claims = extract_claims(text)
     if not claims:
         return {
             "claims": [],
             "sources_found": 0,
+            "relevant_sources_found": 0,
             "discovery_status": "insufficient_claims",
-            "message": "We could not identify clear sentence-level claims to search.",
+            "message": "We could not identify clear sentence-level factual claims to search.",
         }
 
     output = []
     total_sources = 0
+    total_relevant = 0
     providers_failed = set()
     for claim in claims:
         sources, errors = discover_for_claim(claim)
+        relevant = [source for source in sources if source["relevance_status"] == "potentially_relevant"]
         total_sources += len(sources)
+        total_relevant += len(relevant)
         providers_failed.update(errors)
         output.append({
             "claim": claim,
             "sources": sources,
+            "relevant_sources": relevant,
             "source_count": len(sources),
+            "relevant_source_count": len(relevant),
         })
 
-    if total_sources:
-        status = "candidates_found"
-        message = "Scholarly source candidates were found. They still need relevance and evidence-quality review."
+    if total_relevant:
+        status = "relevant_candidates_found"
+        message = (
+            "Potentially relevant scholarly records were found using title and abstract keyword overlap. "
+            "They still require full evidence review; relevance is not proof."
+        )
+    elif total_sources:
+        status = "low_relevance_candidates"
+        message = (
+            "Search returned records, but none passed the preliminary relevance screen. "
+            "No conclusion can be drawn about the claims."
+        )
     elif len(providers_failed) == 2:
         status = "providers_unavailable"
         message = "Scholarly search providers could not be reached. No conclusion can be drawn."
@@ -166,6 +250,7 @@ def discover_evidence(text):
     return {
         "claims": output,
         "sources_found": total_sources,
+        "relevant_sources_found": total_relevant,
         "discovery_status": status,
         "providers_unavailable": sorted(providers_failed),
         "message": message,
