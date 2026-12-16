@@ -17,7 +17,7 @@ class Config:
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     MAX_REQUEST_BYTES = 1024 * 1024
     MAX_CONTENT_LENGTH = MAX_REQUEST_BYTES
-    WTF_CSRF_TIME_LIMIT = timedelta(hours=2)
+    WTF_CSRF_TIME_LIMIT = 7200
     WTF_CSRF_HEADERS = ["X-CSRFToken"]
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
