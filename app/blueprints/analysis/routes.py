@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import limiter
-from app.services.evidence_retrieval import discover_evidence
+from app.services.evidence_retrieval import discover_evidence\nfrom app.services.publication_checks import check_publications
 from app.services.content_extraction import (
     ContentExtractionError,
     extract_article,
@@ -75,3 +75,28 @@ def discover_sources():
     except Exception:
         current_app.logger.exception("Unexpected scholarly evidence discovery error")
         return jsonify({"error": "Evidence discovery could not be completed. Please try again."}), 500
+
+
+
+@analysis_bp.post("/publication-check")
+@limiter.limit("5 per minute")
+def publication_check():
+    """Validate DOI registry records and check explicit retraction indicators."""
+    data = request.get_json(silent=True) or {}
+    dois = data.get("dois")
+    if not isinstance(dois, list) or not dois:
+        return jsonify({"error": "Provide a non-empty list of DOI values."}), 400
+    if len(dois) > 20:
+        return jsonify({"error": "Check no more than 20 DOI values at a time."}), 400
+    try:
+        results = check_publications(dois)
+        return jsonify({
+            "checks": results,
+            "count": len(results),
+            "message": "Registry metadata checks only. A DOI record or absence of a retraction flag does not establish the paper's conclusions.",
+        }), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception:
+        current_app.logger.exception("Unexpected DOI publication check error")
+        return jsonify({"error": "Publication checks could not be completed. Please try again."}), 500
