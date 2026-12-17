@@ -94,3 +94,47 @@ def test_source_record_assessment_reports_missing_metadata_without_credibility_s
     assert "publisher" in result["metadata_fields_missing"]
     assert "credibility score" in result["limitations"]
     assert "score" not in result
+
+
+
+def test_publication_context_is_descriptive_and_retraction_warning_is_attached():
+    discovery = {
+        "claims": [{
+            "claim": "A sufficiently long factual claim for comparison.",
+            "relevant_sources": [{
+                "title": "A research paper",
+                "doi": "10.1234/example",
+                "year": 2010,
+                "provider": "Crossref",
+                "url": "https://doi.org/10.1234/example",
+            }],
+        }]
+    }
+    registry = {
+        "10.1234/example": {
+            "doi": "10.1234/example",
+            "record_status": "record_found",
+            "retraction_status": "retracted",
+            "message": "An explicit retraction indicator was found.",
+        }
+    }
+    result = build_comparison_dossier(
+        discovery, publication_checks=registry, current_year=2026
+    )
+    context = result["claims"][0]["comparisons"][0]["publication_context"]
+    assert context["age_in_years"] == 16
+    assert context["year_context"] == "published_more_than_10_years_ago"
+    assert context["retraction_status"] == "retracted"
+    assert "not a quality rating" in context["interpretation"]
+    assert result["verdict"] is None
+
+
+def test_publication_context_does_not_assume_unchecked_sources_are_not_retracted():
+    result = _compare_source(
+        "A sufficiently long factual claim for comparison.",
+        {"title": "A research paper", "year": None, "doi": "10.1234/example"},
+        current_year=2026,
+    )
+    context = result["publication_context"]
+    assert context["year_context"] == "publication_year_unknown"
+    assert context["retraction_status"] == "not_checked"
