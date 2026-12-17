@@ -118,3 +118,25 @@ def test_missing_api_key_fails_with_clear_message(app):
         app.config["OPENAI_API_KEY"] = ""
         with pytest.raises(EvaluationError, match="OPENAI_API_KEY"):
             evaluate_discovery({"claims": []})
+
+
+def test_evaluate_endpoint_requires_openai_configuration(client, app, monkeypatch):
+    monkeypatch.setattr(
+        "app.blueprints.analysis.routes.discover_evidence",
+        lambda _text: {
+            "claims": [{
+                "claim": "A sufficiently long factual claim for evaluation.",
+                "relevant_sources": [],
+            }],
+            "sources_found": 0,
+            "relevant_sources_found": 0,
+            "discovery_status": "no_candidates_found",
+        },
+    )
+    app.config["OPENAI_API_KEY"] = ""
+    response = client.post(
+        "/api/v1/analysis/evaluate",
+        json={"text": "A sufficiently long factual claim for evaluation."},
+    )
+    assert response.status_code == 503
+    assert "OPENAI_API_KEY" in response.get_json()["error"]
