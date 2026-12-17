@@ -3,7 +3,7 @@ from flask import Blueprint, current_app, jsonify, request
 from app.extensions import limiter
 from app.services.evidence_retrieval import discover_evidence
 from app.services.evidence_comparison import build_comparison_dossier
-from app.services.publication_checks import check_publications
+from app.services.publication_checks import check_publications, normalize_doi
 from app.services.content_extraction import (
     ContentExtractionError,
     extract_article,
@@ -93,8 +93,28 @@ def compare_claim_evidence():
 
     try:
         discovery = discover_evidence(text)
-        dossier = build_comparison_dossier(discovery)
+        doi_values = []
+        seen_dois = set()
+        for claim_item in discovery.get("claims", []):
+            for source in claim_item.get("relevant_sources", claim_item.get("sources", [])):
+                doi = normalize_doi(source.get("doi"))
+                if doi and doi not in seen_dois and len(doi_values) < 10:
+                    seen_dois.add(doi)
+                    doi_values.append(doi)
+        registry_results = check_publications(doi_values) if doi_values else []
+        registry_by_doi = {
+            item.get("doi"): item for item in registry_results if item.get("doi")
+        }
+        dossier = build_comparison_dossier(
+            discovery, publication_checks=registry_by_doi
+        )
         return jsonify({
+            "publication_registry_checks_performed": len(registry_results),
+            "publication_registry_check_limit": 10,
+            "publication_registry_checks_message": (
+                "At most 10 unique DOI records are checked per dossier. "
+                "Sources without a DOI or beyond this limit remain unchecked."
+            ),
             "discovery_status": discovery.get("discovery_status"),
             "sources_found": discovery.get("sources_found", 0),
             "relevant_sources_found": discovery.get("relevant_sources_found", 0),
