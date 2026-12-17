@@ -1,0 +1,120 @@
+import pytest
+
+from app.services.evidence_evaluation import (
+    EvaluationError,
+    _prepare_evidence,
+    _validate_result,
+    evaluate_discovery,
+)
+
+
+def test_prepare_evidence_assigns_stable_ids_and_uses_only_available_excerpts():
+    discovery = {
+        "claims": [{
+            "claim": "A sufficiently long factual claim.",
+            "relevant_sources": [
+                {
+                    "title": "Study title",
+                    "abstract_excerpt": "The study found this exact result.",
+                    "doi": "10.1234/example",
+                    "url": "https://doi.org/10.1234/example",
+                },
+                {"title": "", "abstract_excerpt": ""},
+            ],
+        }]
+    }
+    claims, lookup = _prepare_evidence(discovery)
+    assert claims[0]["sources"][0]["source_id"] == "c1s1"
+    assert "The study found this exact result." in claims[0]["sources"][0]["excerpt"]
+    assert list(lookup) == ["c1s1"]
+
+
+def test_unverified_quote_is_removed_and_verdict_fails_closed():
+    discovery = {
+        "claims": [{
+            "claim": "A sufficiently long factual claim.",
+            "relevant_sources": [{
+                "title": "Study title",
+                "abstract_excerpt": "The study found this exact result.",
+                "doi": "10.1234/example",
+                "url": "https://doi.org/10.1234/example",
+            }],
+        }]
+    }
+    claims, lookup = _prepare_evidence(discovery)
+    generated = {
+        "verdict": "Supported",
+        "summary": "The claim is supported.",
+        "claims": [{
+            "claim": claims[0]["claim"],
+            "assessment": "supported",
+            "explanation": "The source supports it.",
+            "evidence": [{
+                "source_id": "c1s1",
+                "stance": "supports",
+                "quote": "This fabricated quote is not in the source.",
+                "reason": "It supports the claim.",
+            }],
+        }],
+        "limitations": [],
+    }
+    result = _validate_result(generated, lookup, claims)
+    assert result["verdict"] == "Not enough evidence"
+    assert result["claims"][0]["evidence"] == []
+    assert result["score"] is None
+
+
+def test_unknown_source_id_is_never_returned_as_evidence():
+    claims = [{"claim": "A sufficiently long factual claim.", "sources": []}]
+    result = _validate_result({
+        "verdict": "Supported",
+        "summary": "Summary",
+        "claims": [{
+            "claim": claims[0]["claim"],
+            "assessment": "supported",
+            "explanation": "Explanation",
+            "evidence": [{
+                "source_id": "invented",
+                "stance": "supports",
+                "quote": "Invented quote",
+                "reason": "Reason",
+            }],
+        }],
+        "limitations": [],
+    }, {}, claims)
+    assert result["verdict"] == "Not enough evidence"
+    assert result["sources_verified"] == 0
+
+
+def test_model_claim_mismatch_is_rejected():
+    with pytest.raises(EvaluationError):
+        _validate_result({
+            "verdict": "Supported",
+            "summary": "Summary",
+            "claims": [{
+                "claim": "A changed claim",
+                "assessment": "supported",
+                "explanation": "Explanation",
+                "evidence": [],
+            }],
+            "limitations": [],
+        }, {}, [{"claim": "Original claim", "sources": []}])
+
+
+def test_no_sources_returns_not_enough_evidence_without_api_call(app):
+    with app.app_context():
+        app.config["OPENAI_API_KEY"] = "test-key"
+        result = evaluate_discovery({"claims": [{
+            "claim": "A sufficiently long factual claim.",
+            "relevant_sources": [],
+        }]})
+    assert result["verdict"] == "Not enough evidence"
+    assert result["sources_verified"] == 0
+    assert result["score"] is None
+
+
+def test_missing_api_key_fails_with_clear_message(app):
+    with app.app_context():
+        app.config["OPENAI_API_KEY"] = ""
+        with pytest.raises(EvaluationError, match="OPENAI_API_KEY"):
+            evaluate_discovery({"claims": []})
