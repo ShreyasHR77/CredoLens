@@ -17,6 +17,7 @@ class AuthToken(db.Model):
     expires_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
     used_at = db.Column(db.DateTime(timezone=True), nullable=True)
     revoked_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(
         db.DateTime(timezone=True), nullable=False,
         default=lambda: datetime.now(timezone.utc),
