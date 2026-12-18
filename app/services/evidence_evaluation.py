@@ -1,50 +1,47 @@
-"""Evidence-grounded claim evaluation using the OpenAI Responses API.
+"""Evidence-grounded claim evaluation using the Google Gemini API.
 
 Model judgments are provisional. Every cited source and quotation is checked
-against the retrieved records before it can appear in the returned report.
+against retrieved records before it can appear in the returned report.
 """
 import json
 
 import requests
 from flask import current_app
 
-API_URL = "https://api.openai.com/v1/responses"
+API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 TIMEOUT = (5, 45)
 
 OUTPUT_SCHEMA = {
-    "type": "object",
-    "additionalProperties": False,
+    "type": "OBJECT",
     "properties": {
         "verdict": {
-            "type": "string",
+            "type": "STRING",
             "enum": ["Supported", "Disputed", "False", "Not enough evidence"],
         },
-        "summary": {"type": "string"},
+        "summary": {"type": "STRING"},
         "claims": {
-            "type": "array",
+            "type": "ARRAY",
             "items": {
-                "type": "object",
-                "additionalProperties": False,
+                "type": "OBJECT",
                 "properties": {
-                    "claim": {"type": "string"},
+                    "claim": {"type": "STRING"},
                     "assessment": {
-                        "type": "string",
+                        "type": "STRING",
                         "enum": ["supported", "disputed", "false", "not_enough_evidence"],
                     },
-                    "explanation": {"type": "string"},
+                    "explanation": {"type": "STRING"},
                     "evidence": {
-                        "type": "array",
+                        "type": "ARRAY",
                         "items": {
-                            "type": "object",
-                            "additionalProperties": False,
+                            "type": "OBJECT",
                             "properties": {
-                                "source_id": {"type": "string"},
+                                "source_id": {"type": "STRING"},
                                 "stance": {
-                                    "type": "string",
+                                    "type": "STRING",
                                     "enum": ["supports", "contradicts", "context", "unclear"],
                                 },
-                                "quote": {"type": "string"},
-                                "reason": {"type": "string"},
+                                "quote": {"type": "STRING"},
+                                "reason": {"type": "STRING"},
                             },
                             "required": ["source_id", "stance", "quote", "reason"],
                         },
@@ -53,7 +50,7 @@ OUTPUT_SCHEMA = {
                 "required": ["claim", "assessment", "explanation", "evidence"],
             },
         },
-        "limitations": {"type": "array", "items": {"type": "string"}},
+        "limitations": {"type": "ARRAY", "items": {"type": "STRING"}},
     },
     "required": ["verdict", "summary", "claims", "limitations"],
 }
@@ -78,17 +75,17 @@ class EvaluationError(Exception):
 
 
 def _response_text(payload):
-    chunks = []
-    for item in payload.get("output", []):
-        if item.get("type") != "message":
-            continue
-        for part in item.get("content", []):
-            if part.get("type") == "output_text" and isinstance(part.get("text"), str):
-                chunks.append(part["text"])
-            elif part.get("type") == "refusal":
-                raise EvaluationError("The evidence evaluator could not complete this review.")
+    candidates = payload.get("candidates", [])
+    if not candidates:
+        block_reason = payload.get("promptFeedback", {}).get("blockReason")
+        if block_reason:
+            raise EvaluationError("Gemini could not process this evidence review.")
+        raise EvaluationError("Gemini returned no complete result.")
+    parts = candidates[0].get("content", {}).get("parts", [])
+    chunks = [part["text"] for part in parts
+              if isinstance(part.get("text"), str)]
     if not chunks:
-        raise EvaluationError("The evidence evaluator returned no complete result.")
+        raise EvaluationError("Gemini returned no complete result.")
     return "".join(chunks)
 
 
@@ -134,11 +131,9 @@ def _validate_result(result, source_lookup, expected_claims):
             source_id = item.get("source_id")
             source = source_lookup.get(source_id)
             quote = item.get("quote", "")
-            if not source or not isinstance(quote, str):
+            if not source or not isinstance(quote, str) or not quote:
                 continue
-            if quote and quote not in source["excerpt"]:
-                continue
-            if not quote:
+            if quote not in source["excerpt"]:
                 continue
             verified_evidence.append({
                 "source_id": source_id,
@@ -156,14 +151,14 @@ def _validate_result(result, source_lookup, expected_claims):
             "evidence": verified_evidence,
         })
 
-    # Do not accept a decisive overall verdict unless claim-level evidence
-    # includes at least two distinct, quote-verified records.
     cited_urls = {
         item["source"].get("doi") or item["source"].get("url")
         for claim in verified_claims for item in claim["evidence"]
         if item["source"].get("doi") or item["source"].get("url")
     }
     verdict = result.get("verdict")
+    if verdict not in {"Supported", "Disputed", "False", "Not enough evidence"}:
+        raise EvaluationError("The evidence evaluator returned an unknown verdict.")
     if verdict != "Not enough evidence" and len(cited_urls) < 2:
         verdict = "Not enough evidence"
     if not any(claim["evidence"] for claim in verified_claims):
@@ -187,10 +182,10 @@ def _validate_result(result, source_lookup, expected_claims):
 
 def evaluate_discovery(discovery):
     """Evaluate discovered evidence; fail closed when API/config is unavailable."""
-    api_key = current_app.config.get("OPENAI_API_KEY", "")
-    model = current_app.config.get("OPENAI_MODEL", "gpt-4o-mini")
+    api_key = current_app.config.get("GEMINI_API_KEY", "")
+    model = current_app.config.get("GEMINI_MODEL", "gemini-3.8-flash")
     if not api_key:
-        raise EvaluationError("OpenAI is not configured. Add OPENAI_API_KEY to your local .env file.")
+        raise EvaluationError("Gemini is not configured. Add GEMINI_API_KEY to your local .env file.")
 
     claim_inputs, source_lookup = _prepare_evidence(discovery)
     if not any(item["sources"] for item in claim_inputs):
@@ -211,35 +206,32 @@ def evaluate_discovery(discovery):
         }
 
     body = {
-        "model": model,
-        "instructions": SYSTEM_INSTRUCTIONS,
-        "input": json.dumps({"claims_and_sources": claim_inputs}, ensure_ascii=False),
-        "text": {
-            "format": {
-                "type": "json_schema",
-                "name": "credolens_evidence_review",
-                "strict": True,
-                "schema": OUTPUT_SCHEMA,
-            }
+        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTIONS}]},
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": json.dumps(
+                {"claims_and_sources": claim_inputs}, ensure_ascii=False
+            )}],
+        }],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseSchema": OUTPUT_SCHEMA,
+            "maxOutputTokens": 5000,
         },
-        "max_output_tokens": 5000,
     }
     try:
         response = requests.post(
-            API_URL,
-            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+            API_URL.format(model=model),
+            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
             json=body,
             timeout=TIMEOUT,
         )
         response.raise_for_status()
-        payload = response.json()
-        if payload.get("status") == "incomplete":
-            raise EvaluationError("The evidence review was incomplete. Please try again.")
-        result = json.loads(_response_text(payload))
+        result = json.loads(_response_text(response.json()))
     except EvaluationError:
         raise
     except (requests.RequestException, ValueError, KeyError, TypeError):
-        current_app.logger.exception("OpenAI evidence evaluation request failed")
+        current_app.logger.exception("Gemini evidence evaluation request failed")
         raise EvaluationError("Evidence evaluation is temporarily unavailable. Please try again.")
 
     return _validate_result(result, source_lookup, claim_inputs)
