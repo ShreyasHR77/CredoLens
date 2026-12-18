@@ -228,7 +228,8 @@ def _request_gemini(url, headers, body):
 def evaluate_discovery(discovery):
     """Evaluate discovered evidence; fail closed when API/config is unavailable."""
     api_key = current_app.config.get("GEMINI_API_KEY", "")
-    model = current_app.config.get("GEMINI_MODEL", "gemini-3.8-flash")
+    model = (current_app.config.get("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+    current_app.logger.info("CredoLens Gemini evaluation model: %s", model)
     if not api_key:
         raise EvaluationError("Gemini is not configured. Add GEMINI_API_KEY to your local .env file.")
 
