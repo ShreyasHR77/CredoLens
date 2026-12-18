@@ -303,3 +303,162 @@ def reset_password():
             old.revoked_at = _now()
     db.session.commit()
     return jsonify({"message": "Password updated. You can sign in now."}), 200
+
+
+@auth_bp.post("/otp/request")
+@limiter.limit("3 per minute")
+def request_email_otp():
+    data = _json_body()
+    email = data.get("email")
+    if not isinstance(email, str):
+        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+    try:
+        normalized = validate_email(email.strip(), check_deliverability=False).normalized.lower()
+    except EmailNotValidError:
+        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+
+    user = db.session.scalar(select(User).where(User.email == normalized))
+    if user is None or not user.is_active or not user.is_email_verified:
+        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+
+    latest = db.session.scalar(
+        select(AuthToken).where(
+            AuthToken.user_id == user.id, AuthToken.purpose == "email_otp"
+        ).order_by(AuthToken.created_at.desc())
+    )
+    if latest is not None:
+        created = latest.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        elapsed = (_now() - created).total_seconds()
+        if elapsed < current_app.config["EMAIL_OTP_RESEND_SECONDS"]:
+            wait = max(1, int(current_app.config["EMAIL_OTP_RESEND_SECONDS"] - elapsed))
+            return jsonify({"error": f"Please wait {wait} seconds before requesting another code."}), 429
+
+    for old in user.auth_tokens:
+        if old.purpose == "email_otp" and old.used_at is None and old.revoked_at is None:
+            old.revoked_at = _now()
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    record = AuthToken(
+        user=user,
+        token_hash=_hash_token(code),
+        purpose="email_otp",
+        expires_at=_now() + timedelta(minutes=current_app.config["EMAIL_OTP_MINUTES"]),
+    )
+    db.session.add(record)
+    db.session.commit()
+
+    minutes = current_app.config["EMAIL_OTP_MINUTES"]
+    html = (
+        "<p>Your CredoLens sign-in code is:</p>"
+        f'<p style="font-size:28px;font-weight:700;letter-spacing:6px">{code}</p>'
+        f"<p>This code expires in {minutes} minutes. Do not share it with anyone.</p>"
+    )
+    text = f"Your CredoLens sign-in code is {code}. It expires in {minutes} minutes. Do not share it."
+    try:
+        sent = send_transactional_email(user.email, "Your CredoLens sign-in code", html, text)
+    except EmailDeliveryError:
+        record.revoked_at = _now()
+        db.session.commit()
+        return jsonify({"error": "Email delivery is temporarily unavailable. Please try again later."}), 503
+    if not sent:
+        record.revoked_at = _now()
+        db.session.commit()
+        return jsonify({"error": "Email sign-in is not configured yet. Please use password login."}), 503
+    return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+
+
+@auth_bp.post("/otp/verify")
+@limiter.limit("10 per minute")
+def verify_email_otp():
+    data = _json_body()
+    email = data.get("email")
+    code = data.get("code")
+    if not isinstance(email, str) or not isinstance(code, str) or not code.isdigit() or len(code) != 6:
+        return jsonify({"error": "Enter the six-digit code sent to your email."}), 400
+    try:
+        normalized = validate_email(email.strip(), check_deliverability=False).normalized.lower()
+    except EmailNotValidError:
+        return jsonify({"error": "The code is invalid or expired."}), 400
+
+    user = db.session.scalar(select(User).where(User.email == normalized))
+    if user is None or not user.is_active or not user.is_email_verified:
+        return jsonify({"error": "The code is invalid or expired."}), 400
+    token = db.session.scalar(
+        select(AuthToken).where(
+            AuthToken.user_id == user.id,
+            AuthToken.purpose == "email_otp",
+            AuthToken.token_hash == _hash_token(code),
+        ).order_by(AuthToken.created_at.desc())
+    )
+    if token is None or not token.is_valid() or token.attempts >= current_app.config["EMAIL_OTP_MAX_ATTEMPTS"]:
+        return jsonify({"error": "The code is invalid or expired. Request a new one."}), 400
+
+    token.attempts += 1
+    if not secrets.compare_digest(token.token_hash, _hash_token(code)):
+        if token.attempts >= current_app.config["EMAIL_OTP_MAX_ATTEMPTS"]:
+            token.revoked_at = _now()
+        db.session.commit()
+        return jsonify({"error": "The code is invalid or expired."}), 400
+
+    token.used_at = _now()
+    for old in user.auth_tokens:
+        if old.purpose == "email_otp" and old.id != token.id and old.used_at is None:
+            old.revoked_at = _now()
+    session.clear()
+    session["user_id"] = user.id
+    session.permanent = True
+    user.last_login_at = _now()
+    db.session.commit()
+    return jsonify({"user": user.to_dict()}), 200
+
+
+@auth_bp.post("/google")
+@limiter.limit("10 per minute")
+def google_login():
+    credential = _json_body().get("credential")
+    client_id = current_app.config.get("GOOGLE_CLIENT_ID", "")
+    if not client_id:
+        return jsonify({"error": "Google Sign-In is not configured yet."}), 503
+    if not isinstance(credential, str) or len(credential) > 10000:
+        return jsonify({"error": "Google sign-in could not be verified."}), 400
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+        claims = id_token.verify_oauth2_token(
+            credential, google_requests.Request(), audience=client_id
+        )
+    except Exception:
+        return jsonify({"error": "Google sign-in could not be verified. Please try again."}), 401
+
+    email = claims.get("email", "")
+    google_sub = claims.get("sub", "")
+    if claims.get("email_verified") is not True or not email or not google_sub:
+        return jsonify({"error": "Google must confirm your email address before sign-in."}), 401
+    try:
+        normalized = validate_email(email, check_deliverability=False).normalized.lower()
+    except EmailNotValidError:
+        return jsonify({"error": "Google sign-in returned an invalid email address."}), 400
+
+    user = db.session.scalar(select(User).where(User.google_sub == google_sub))
+    if user is None:
+        user = db.session.scalar(select(User).where(User.email == normalized))
+        if user is not None and not user.is_email_verified:
+            return jsonify({"error": "Verify this email using the original sign-in method before linking Google."}), 403
+        if user is None:
+            user = User(email=normalized, google_sub=google_sub, is_email_verified=True)
+            db.session.add(user)
+        elif user.google_sub not in (None, google_sub):
+            return jsonify({"error": "This account is linked to a different Google identity."}), 409
+        else:
+            user.google_sub = google_sub
+    if not user.is_active:
+        return jsonify({"error": "This account is not active."}), 403
+
+    session.clear()
+    session["user_id"] = user.id
+    session.permanent = True
+    user.last_login_at = _now()
+    db.session.commit()
+    return jsonify({"user": user.to_dict()}), 200
