@@ -26,6 +26,11 @@ function showAuth(mode) {
   authTitle.textContent = registering ? "Create your account." : "Welcome back.";
   authDescription.textContent = registering ? "Save your reading desk and keep your checks together." : "Sign in to your CredoLens account.";
   authSubmit.innerHTML = registering ? "Create account <span aria-hidden='true'>→</span>" : "Log in <span aria-hidden='true'>→</span>";
+  document.getElementById("google-signin-wrap").classList.toggle("hidden", registering);
+  document.getElementById("auth-divider").classList.toggle("hidden", registering);
+  document.getElementById("email-otp-controls").classList.toggle("hidden", registering);
+  document.getElementById("password-login-fields").classList.remove("hidden");
+  document.getElementById("auth-password").required = true;
   document.getElementById("auth-password").autocomplete = registering ? "new-password" : "current-password";
   authSwitch.innerHTML = registering ? "Already have an account? <button type='button' id='switch-auth'>Log in</button>" : "New to CredoLens? <button type='button' id='switch-auth'>Create an account</button>";
   document.getElementById("switch-auth").addEventListener("click", () => showAuth(registering ? "login" : "register"));
@@ -33,6 +38,88 @@ function showAuth(mode) {
   authForm.reset();
   if (!dialog.open) dialog.showModal();
 }
+const otpSendButton = document.getElementById("otp-send-button");
+const otpVerifyButton = document.getElementById("otp-verify-button");
+const otpResendButton = document.getElementById("otp-resend-button");
+const otpPanel = document.getElementById("otp-verify-panel");
+
+async function requestEmailOtp() {
+  const email = document.getElementById("auth-email").value.trim();
+  if (!email) { authMessage.textContent = "Enter your email address first."; return; }
+  otpSendButton.disabled = true;
+  authMessage.textContent = "Requesting a sign-in code…";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/otp/request", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not send a sign-in code.");
+    otpPanel.classList.remove("hidden");
+    authMessage.textContent = data.message || "If an eligible account exists, a sign-in code will be sent.";
+  } catch (error) { authMessage.textContent = error.message; }
+  finally { otpSendButton.disabled = false; }
+}
+otpSendButton.addEventListener("click", requestEmailOtp);
+otpResendButton.addEventListener("click", requestEmailOtp);
+otpVerifyButton.addEventListener("click", async () => {
+  const email = document.getElementById("auth-email").value.trim();
+  const code = document.getElementById("otp-code").value.trim();
+  otpVerifyButton.disabled = true;
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/otp/verify", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email, code })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The code could not be verified.");
+    authMessage.textContent = "Signed in successfully.";
+    await refreshAccount();
+    window.setTimeout(() => dialog.close(), 650);
+  } catch (error) { authMessage.textContent = error.message; }
+  finally { otpVerifyButton.disabled = false; }
+});
+
+async function initializeGoogleSignIn() {
+  try {
+    const configResponse = await fetch("/api/v1/auth/google-client-config");
+    const config = await configResponse.json();
+    if (!config.client_id) return;
+    const drawButton = () => {
+      if (!window.google?.accounts?.id) return false;
+      window.google.accounts.id.initialize({
+        client_id: config.client_id,
+        callback: async (result) => {
+          try {
+            await getCsrf();
+            const response = await fetch("/api/v1/auth/google", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+              body: JSON.stringify({ credential: result.credential })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
+            authMessage.textContent = "Signed in successfully.";
+            await refreshAccount();
+            window.setTimeout(() => dialog.close(), 650);
+          } catch (error) { authMessage.textContent = error.message; }
+        }
+      });
+      window.google.accounts.id.renderButton(document.getElementById("google-signin-button"),
+        { theme: "outline", size: "large", shape: "rectangular", text: "continue_with", width: 280 });
+      return true;
+    };
+    if (!drawButton()) {
+      const script = document.querySelector("script[src*=accounts.google.com/gsi/client]");
+      if (script) script.addEventListener("load", drawButton, { once: true });
+    }
+  } catch (_) { /* Password and email OTP remain available. */ }
+}
+initializeGoogleSignIn();
 loginOpen.addEventListener("click", () => showAuth("login"));
 registerOpen.addEventListener("click", () => showAuth("register"));
 switchButton.addEventListener("click", () => showAuth("register"));
