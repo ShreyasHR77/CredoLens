@@ -342,3 +342,18 @@ document.getElementById("menu-toggle").addEventListener("click", (event) => {
   event.currentTarget.setAttribute("aria-expanded", String(open));
 });
 refreshAccount();
+
+// Add a PDF download action to each completed report. The browser's print
+// dialog lets the user save the report as a PDF without a third-party service.
+(function addReportDownloadButton() {
+  const heading = document.querySelector(".results-heading");
+  if (!heading || document.getElementById("download-report-button")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "download-report-button";
+  button.className = "button button-quiet";
+  button.textContent = "Download report (PDF)";
+  button.addEventListener("click", () => window.print());
+  const newCheck = document.getElementById("new-check-button");
+  newCheck.insertAdjacentElement("afterend", button);
+})();
