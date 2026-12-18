@@ -70,9 +70,15 @@ claim. Quote only exact contiguous text from a supplied source excerpt; if no
 exact relevant quote exists, return an empty quote and stance unclear.
 Consider whether sources are independent, whether they actually address the
 claim, and whether credible evidence conflicts. One weak or merely related
-source is not enough for Supported or False. Use Disputed only when meaningful
-evidence on both sides is present. Use Not enough evidence whenever the
-supplied material cannot justify a conclusion. Explain limitations plainly.
+source is not enough for Supported or False. Apply a strict standard for
+False: a source must directly and clearly contradict the same subject, date or
+time period, metric, and scope stated in the claim. A source discussing a
+different year, population, location, measurement, or related topic does not
+make the claim False; classify it as Not enough evidence unless direct
+contradictory evidence is supplied. Missing evidence is never proof of
+falsity. Use Disputed only when meaningful, relevant evidence on both sides is
+present. Use Not enough evidence whenever the supplied material cannot justify
+a conclusion. Explain limitations plainly.
 Return only the required structured result."""
 
 
