@@ -17,6 +17,10 @@ class TestConfig:
     APP_BASE_URL = "http://localhost:5000"
     PASSWORD_RESET_MINUTES = 30
     EMAIL_VERIFICATION_HOURS = 24
+    GOOGLE_CLIENT_ID = "test-google-client-id"
+    EMAIL_OTP_MINUTES = 5
+    EMAIL_OTP_RESEND_SECONDS = 60
+    EMAIL_OTP_MAX_ATTEMPTS = 5
     AUTH_RATE_LIMIT = "100 per minute"
     ALLOWED_ORIGINS = []
     MAX_REQUEST_BYTES = 1024 * 1024
