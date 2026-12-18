@@ -36,6 +36,8 @@ function showAuth(mode) {
   document.getElementById("switch-auth").addEventListener("click", () => showAuth(registering ? "login" : "register"));
   authMessage.textContent = "";
   authForm.reset();
+  otpPanel.classList.add("hidden");
+  document.getElementById("otp-code").value = "";
   if (!dialog.open) dialog.showModal();
 }
 const otpSendButton = document.getElementById("otp-send-button");
