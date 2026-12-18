@@ -9,7 +9,9 @@ import requests
 from flask import current_app
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-TIMEOUT = (5, 45)
+TIMEOUT = (10, 60)
+MAX_SOURCES_PER_CLAIM = 3
+MAX_EXCERPT_CHARS = 900
 
 OUTPUT_SCHEMA = {
     "type": "OBJECT",
@@ -95,11 +97,12 @@ def _prepare_evidence(discovery):
     for claim_index, item in enumerate(discovery.get("claims", []), start=1):
         sources = []
         candidates = item.get("relevant_sources", item.get("sources", []))
-        for source_index, source in enumerate(candidates, start=1):
+        # Keep the prompt bounded: discovery ranks relevant sources first.
+        for source_index, source in enumerate(candidates[:MAX_SOURCES_PER_CLAIM], start=1):
             excerpt = " ".join(filter(None, [
                 source.get("title") or "",
                 source.get("abstract_excerpt") or "",
-            ])).strip()
+            ])).strip()[:MAX_EXCERPT_CHARS]
             if not excerpt:
                 continue
             source_id = f"c{claim_index}s{source_index}"
@@ -216,7 +219,7 @@ def evaluate_discovery(discovery):
         "generationConfig": {
             "responseMimeType": "application/json",
             "responseSchema": OUTPUT_SCHEMA,
-            "maxOutputTokens": 5000,
+            "maxOutputTokens": 2500,
         },
     }
     try:
