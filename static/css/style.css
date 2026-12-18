@@ -242,9 +242,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 }
 .results-empty-mark{display:none}
 .report-verdict{
-  max-width:760px;
+  max-width:820px;
   margin:8px auto 14px;
-  text-align:center;
+  text-align:left;
   font:600 clamp(32px,4vw,43px)/1.1 var(--serif);
   letter-spacing:-.035em;
 }
@@ -252,10 +252,10 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .results-empty>.report-summary,
 .results-empty>.report-meta,
 .results-empty>.report-section-title{
-  max-width:760px;
+  max-width:820px;
   margin-left:auto;
   margin-right:auto;
-  text-align:center;
+  text-align:left;
 }
 .report-summary{font-size:15px;line-height:1.8;color:#62625b}
 .report-meta{font-size:12px;line-height:1.7;color:var(--muted);margin-top:22px;margin-bottom:30px}
