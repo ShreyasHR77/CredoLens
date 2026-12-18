@@ -4,12 +4,16 @@ Model judgments are provisional. Every cited source and quotation is checked
 against retrieved records before it can appear in the returned report.
 """
 import json
+import time
 
 import requests
 from flask import current_app
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 TIMEOUT = (10, 60)
+MAX_API_ATTEMPTS = 3
+RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+RETRY_DELAYS_SECONDS = (1, 2)
 MAX_SOURCES_PER_CLAIM = 3
 MAX_EXCERPT_CHARS = 900
 
@@ -183,6 +187,44 @@ def _validate_result(result, source_lookup, expected_claims):
     }
 
 
+def _request_gemini(url, headers, body):
+    """Retry only transient provider failures; never turn them into a verdict."""
+    for attempt in range(MAX_API_ATTEMPTS):
+        try:
+            response = requests.post(
+                url, headers=headers, json=body, timeout=TIMEOUT
+            )
+        except requests.RequestException:
+            if attempt == MAX_API_ATTEMPTS - 1:
+                raise
+            current_app.logger.warning(
+                "Gemini request failed temporarily; retrying attempt %s/%s",
+                attempt + 2, MAX_API_ATTEMPTS,
+            )
+            time.sleep(RETRY_DELAYS_SECONDS[attempt])
+            continue
+
+        if response.status_code in RETRYABLE_STATUS_CODES:
+            if attempt == MAX_API_ATTEMPTS - 1:
+                response.raise_for_status()
+            retry_after = response.headers.get("Retry-After", "")
+            try:
+                delay = min(max(float(retry_after), 0), 3)
+            except (TypeError, ValueError):
+                delay = RETRY_DELAYS_SECONDS[attempt]
+            current_app.logger.warning(
+                "Gemini returned HTTP %s; retrying attempt %s/%s after %s seconds",
+                response.status_code, attempt + 2, MAX_API_ATTEMPTS, delay,
+            )
+            time.sleep(delay)
+            continue
+
+        response.raise_for_status()
+        return response
+
+    raise EvaluationError("Evidence evaluation is temporarily unavailable. Please try again.")
+
+
 def evaluate_discovery(discovery):
     """Evaluate discovered evidence; fail closed when API/config is unavailable."""
     api_key = current_app.config.get("GEMINI_API_KEY", "")
@@ -223,13 +265,11 @@ def evaluate_discovery(discovery):
         },
     }
     try:
-        response = requests.post(
+        response = _request_gemini(
             API_URL.format(model=model),
             headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-            json=body,
-            timeout=TIMEOUT,
+            body=body,
         )
-        response.raise_for_status()
         result = json.loads(_response_text(response.json()))
     except EvaluationError:
         raise
