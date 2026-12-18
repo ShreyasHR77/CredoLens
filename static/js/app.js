@@ -185,7 +185,108 @@ articleUrl.addEventListener("input", () => {
   if (articleUrl.value && !articleUrl.validity.valid) checkerNotice.textContent = "Enter a valid web address starting with https://.";
   else checkerNotice.textContent = "";
 });
-checkButton.addEventListener("click", () => {
+function addReportText(parent, tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = value == null ? "" : String(value);
+  parent.appendChild(element);
+  return element;
+}
+
+function renderCredibilityReport(report) {
+  const resultsView = document.getElementById("results-view");
+  const reportPanel = resultsView.querySelector(".results-empty");
+  reportPanel.replaceChildren();
+  document.getElementById("results-intro").textContent =
+    "Evidence review completed. Open the original sources before relying on a finding.";
+
+  addReportText(reportPanel, "p", "results-kicker", "CREDOLENS FINDING");
+  addReportText(reportPanel, "h3", "report-verdict", report.verdict || "Not enough evidence");
+  addReportText(reportPanel, "p", "report-summary", report.summary || report.message || "No conclusive finding was available.");
+  addReportText(reportPanel, "p", "report-meta",
+    "Scholarly records found: " + (report.sources_found ?? 0) +
+    " · Relevant candidates: " + (report.relevant_sources_found ?? 0) +
+    " · Sources cited: " + (report.sources_verified ?? 0));
+
+  if (Array.isArray(report.claims) && report.claims.length) {
+    addReportText(reportPanel, "h4", "report-section-title", "Claim-by-claim review");
+    report.claims.forEach((claim, index) => {
+      const section = document.createElement("section");
+      section.className = "report-claim";
+      addReportText(section, "h4", "", (index + 1) + ". " + (claim.claim || "Claim"));
+      addReportText(section, "p", "claim-assessment", claim.assessment || "not_enough_evidence");
+      addReportText(section, "p", "", claim.explanation || "No further explanation was returned.");
+      (claim.evidence || []).forEach((item) => {
+        const evidence = document.createElement("div");
+        evidence.className = "source-item";
+        addReportText(evidence, "strong", "", item.source?.title || "Source record");
+        addReportText(evidence, "p", "", "Position: " + (item.stance || "unclear") + ". " + (item.reason || ""));
+        if (item.quote) addReportText(evidence, "blockquote", "", "“" + item.quote + "”");
+        const url = item.source?.url || (item.source?.doi ? "https://doi.org/" + item.source.doi : "");
+        if (url && /^https?:\/\//i.test(url)) {
+          const link = document.createElement("a");
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Open original source ↗";
+          evidence.appendChild(link);
+        }
+        section.appendChild(evidence);
+      });
+      reportPanel.appendChild(section);
+    });
+  }
+
+  if (Array.isArray(report.limitations) && report.limitations.length) {
+    addReportText(reportPanel, "h4", "report-section-title", "Limitations");
+    const list = document.createElement("ul");
+    report.limitations.forEach((item) => addReportText(list, "li", "", item));
+    reportPanel.appendChild(list);
+  }
+  addReportText(reportPanel, "p", "report-caveat",
+    report.message || "AI-assisted review only. The linked original sources are the evidence; the model's opinion is not proof.");
+  resultsView.classList.remove("hidden");
+  resultsView.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function submitForCredibilityCheck(activeTab) {
+  let preparedText = claimText.value.trim();
+  if (activeTab !== "text") {
+    await getCsrf();
+    let preparedResponse;
+    if (activeTab === "url") {
+      preparedResponse = await fetch("/api/v1/analysis/prepare", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+        body: JSON.stringify({ type: "url", url: articleUrl.value.trim() })
+      });
+    } else {
+      const formData = new FormData();
+      formData.append("type", "pdf");
+      formData.append("file", researchFile.files[0]);
+      preparedResponse = await fetch("/api/v1/analysis/prepare", {
+        method: "POST", credentials: "same-origin",
+        headers: { "X-CSRFToken": csrfToken },
+        body: formData
+      });
+    }
+    const prepared = await preparedResponse.json();
+    if (!preparedResponse.ok) throw new Error(prepared.error || "Could not prepare this content.");
+    preparedText = prepared.source?.text || "";
+  }
+
+  await getCsrf();
+  const response = await fetch("/api/v1/analysis/evaluate", {
+    method: "POST", credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ text: preparedText })
+  });
+  const report = await response.json();
+  if (!response.ok) throw new Error(report.error || "Credibility checking could not be completed.");
+  renderCredibilityReport(report);
+}
+
+checkButton.addEventListener("click", async () => {
   const activeTab = document.querySelector(".tab.active").dataset.tab;
   if (activeTab === "text" && !claimText.value.trim()) {
     checkerNotice.textContent = "Paste an article or claim before continuing.";
@@ -216,9 +317,20 @@ checkButton.addEventListener("click", () => {
       checkerNotice.textContent = "Choose a valid PDF file no larger than 10 MB."; return;
     }
   }
-  checkerNotice.textContent = "Your input is valid. The analysis service is not connected yet, so nothing has been sent.";
-  document.getElementById("results-view").classList.remove("hidden");
-  document.getElementById("results-view").scrollIntoView({behavior:"smooth",block:"start"});
+
+  checkButton.disabled = true;
+  checkButton.textContent = "Checking evidence…";
+  checkerNotice.textContent = "Preparing your content and reviewing available evidence. This may take a little while.";
+  try {
+    await submitForCredibilityCheck(activeTab);
+    checkerNotice.textContent = "Evidence review completed.";
+  } catch (error) {
+    checkerNotice.textContent = error.message || "Credibility checking could not be completed. Please try again.";
+    document.getElementById("results-view").classList.add("hidden");
+  } finally {
+    checkButton.disabled = false;
+    checkButton.innerHTML = 'Check credibility <span aria-hidden="true">→</span>';
+  }
 });
 document.getElementById("new-check-button").addEventListener("click", () => {
   document.getElementById("results-view").classList.add("hidden");
