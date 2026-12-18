@@ -415,6 +415,11 @@ def verify_email_otp():
     return jsonify({"user": user.to_dict()}), 200
 
 
+
+@auth_bp.get("/google-client-config")
+def google_client_config():
+    return jsonify({"client_id": current_app.config.get("GOOGLE_CLIENT_ID", "")}), 200
+
 @auth_bp.post("/google")
 @limiter.limit("10 per minute")
 def google_login():
