@@ -29,7 +29,9 @@ function showAuth(mode) {
   document.getElementById("google-signin-wrap").classList.remove("hidden");
   document.getElementById("auth-divider").classList.remove("hidden");
   document.getElementById("auth-divider").textContent = registering ? "or sign up with email" : "or use your email";
-  document.getElementById("email-otp-controls").classList.toggle("hidden", registering);
+  document.getElementById("email-otp-controls").classList.remove("hidden");
+  otpSendButton.textContent = registering ? "Resend verification code" : "Email me a sign-in code";
+  otpVerifyButton.textContent = registering ? "Verify email and continue" : "Verify code";
   document.getElementById("password-login-fields").classList.remove("hidden");
   document.getElementById("auth-password").required = true;
   document.getElementById("auth-password").autocomplete = registering ? "new-password" : "current-password";
@@ -50,7 +52,7 @@ async function requestEmailOtp() {
   const email = document.getElementById("auth-email").value.trim();
   if (!email) { authMessage.textContent = "Enter your email address first."; return; }
   otpSendButton.disabled = true;
-  authMessage.textContent = "Requesting a sign-in code…";
+  authMessage.textContent = authMode === "register" ? "Requesting a verification code…" : "Requesting a sign-in code…";
   try {
     await getCsrf();
     const response = await fetch("/api/v1/auth/otp/request", {
@@ -61,7 +63,7 @@ async function requestEmailOtp() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not send a sign-in code.");
     otpPanel.classList.remove("hidden");
-    authMessage.textContent = data.message || "If an eligible account exists, a sign-in code will be sent.";
+    authMessage.textContent = data.message || "If an eligible account exists, a code will be sent.";
   } catch (error) { authMessage.textContent = error.message; }
   finally { otpSendButton.disabled = false; }
 }
@@ -80,7 +82,7 @@ otpVerifyButton.addEventListener("click", async () => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "The code could not be verified.");
-    authMessage.textContent = "Signed in successfully.";
+    authMessage.textContent = "Email verified. Signed in successfully.";
     await refreshAccount();
     window.setTimeout(() => dialog.close(), 650);
   } catch (error) { authMessage.textContent = error.message; }
@@ -144,7 +146,8 @@ authForm.addEventListener("submit", async (event) => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || data.message || "Unable to complete this request.");
     if (authMode === "register") {
-      authMessage.textContent = data.message || "Account created. Check your email to verify it.";
+      authMessage.textContent = data.message || "Account created. Enter the code sent to your email.";
+      otpPanel.classList.remove("hidden");
       return;
     }
     authMessage.textContent = "Signed in successfully.";
