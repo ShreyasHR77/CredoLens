@@ -86,6 +86,59 @@ def _json_body():
     return request.get_json(silent=True) or {}
 
 
+def _issue_email_otp(user, purpose):
+    latest = db.session.scalar(
+        select(AuthToken).where(
+            AuthToken.user_id == user.id, AuthToken.purpose == purpose
+        ).order_by(AuthToken.created_at.desc())
+    )
+    if latest is not None:
+        created = latest.created_at
+        if created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        elapsed = (_now() - created).total_seconds()
+        if elapsed < current_app.config["EMAIL_OTP_RESEND_SECONDS"]:
+            wait = max(1, int(current_app.config["EMAIL_OTP_RESEND_SECONDS"] - elapsed))
+            return False, wait
+
+    for old in user.auth_tokens:
+        if old.purpose == purpose and old.used_at is None and old.revoked_at is None:
+            old.revoked_at = _now()
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    record = AuthToken(
+        user=user,
+        token_hash=_hash_otp(code),
+        purpose=purpose,
+        expires_at=_now() + timedelta(minutes=current_app.config["EMAIL_OTP_MINUTES"]),
+    )
+    db.session.add(record)
+    db.session.commit()
+
+    minutes = current_app.config["EMAIL_OTP_MINUTES"]
+    action = "email verification" if purpose == "registration_otp" else "sign-in"
+    html = (
+        f"<p>Your CredoLens {action} code is:</p>"
+        f'<p style="font-size:28px;font-weight:700;letter-spacing:6px">{code}</p>'
+        f"<p>This code expires in {minutes} minutes. Do not share it with anyone.</p>"
+    )
+    text = f"Your CredoLens {action} code is {code}. It expires in {minutes} minutes. Do not share it."
+    try:
+        sent = send_transactional_email(
+            user.email, f"Your CredoLens {action} code", html, text
+        )
+    except EmailDeliveryError:
+        record.revoked_at = _now()
+        db.session.commit()
+        current_app.logger.warning("OTP email delivery failed for user %s", user.id)
+        return False, 0
+    if not sent:
+        record.revoked_at = _now()
+        db.session.commit()
+        current_app.logger.warning("OTP email delivery is not configured for user %s", user.id)
+        return False, 0
+    return True, 0
+
 @auth_bp.post("/register")
 @limiter.limit(lambda: current_app.config["AUTH_RATE_LIMIT"])
 def register():
@@ -105,25 +158,20 @@ def register():
 
     user = User(email=normalized_email)
     user.set_password(password)
-    raw_token = _new_token(
-        user, "email_verification",
-        timedelta(hours=current_app.config["EMAIL_VERIFICATION_HOURS"]),
-    )
     db.session.add(user)
     db.session.commit()
 
-    try:
-        sent = _send_action_email(user, raw_token, "email_verification")
-    except EmailDeliveryError:
-        current_app.logger.warning("Verification email could not be delivered for user %s", user.id)
+    sent, _wait = _issue_email_otp(user, "registration_otp")
+    if not sent:
         return jsonify({
-            "message": "Account created. Email delivery is temporarily unavailable; request a new verification email later."
-        }), 202
+            "message": "Account created, but the verification code could not be sent. Use Resend code to try again.",
+            "email_sent": False,
+        }), 201
     return jsonify({
-        "message": "Account created. Check your email for a verification link.",
-        "email_sent": sent,
+        "message": "Account created. Enter the six-digit code sent to your email.",
+        "email_sent": True,
+        "otp_required": True,
     }), 201
-
 
 @auth_bp.post("/login")
 @limiter.limit(lambda: current_app.config["AUTH_RATE_LIMIT"])
@@ -319,63 +367,24 @@ def request_email_otp():
     data = _json_body()
     email = data.get("email")
     if not isinstance(email, str):
-        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+        return jsonify({"message": "If an eligible account exists, a code will be sent."}), 200
     try:
         normalized = validate_email(email.strip(), check_deliverability=False).normalized.lower()
     except EmailNotValidError:
-        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+        return jsonify({"message": "If an eligible account exists, a code will be sent."}), 200
 
     user = db.session.scalar(select(User).where(User.email == normalized))
-    if user is None or not user.is_active or not user.is_email_verified:
-        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+    if user is None or not user.is_active:
+        return jsonify({"message": "If an eligible account exists, a code will be sent."}), 200
 
-    latest = db.session.scalar(
-        select(AuthToken).where(
-            AuthToken.user_id == user.id, AuthToken.purpose == "email_otp"
-        ).order_by(AuthToken.created_at.desc())
-    )
-    if latest is not None:
-        created = latest.created_at
-        if created.tzinfo is None:
-            created = created.replace(tzinfo=timezone.utc)
-        elapsed = (_now() - created).total_seconds()
-        if elapsed < current_app.config["EMAIL_OTP_RESEND_SECONDS"]:
-            wait = max(1, int(current_app.config["EMAIL_OTP_RESEND_SECONDS"] - elapsed))
-            return jsonify({"error": f"Please wait {wait} seconds before requesting another code."}), 429
-
-    for old in user.auth_tokens:
-        if old.purpose == "email_otp" and old.used_at is None and old.revoked_at is None:
-            old.revoked_at = _now()
-
-    code = f"{secrets.randbelow(1_000_000):06d}"
-    record = AuthToken(
-        user=user,
-        token_hash=_hash_otp(code),
-        purpose="email_otp",
-        expires_at=_now() + timedelta(minutes=current_app.config["EMAIL_OTP_MINUTES"]),
-    )
-    db.session.add(record)
-    db.session.commit()
-
-    minutes = current_app.config["EMAIL_OTP_MINUTES"]
-    html = (
-        "<p>Your CredoLens sign-in code is:</p>"
-        f'<p style="font-size:28px;font-weight:700;letter-spacing:6px">{code}</p>'
-        f"<p>This code expires in {minutes} minutes. Do not share it with anyone.</p>"
-    )
-    text = f"Your CredoLens sign-in code is {code}. It expires in {minutes} minutes. Do not share it."
-    try:
-        sent = send_transactional_email(user.email, "Your CredoLens sign-in code", html, text)
-    except EmailDeliveryError:
-        record.revoked_at = _now()
-        db.session.commit()
-        current_app.logger.warning("OTP email delivery failed for user %s", user.id)
-        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
-    if not sent:
-        record.revoked_at = _now()
-        db.session.commit()
-        current_app.logger.warning("OTP email delivery is not configured for user %s", user.id)
-    return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
+    purpose = "email_otp" if user.is_email_verified else "registration_otp"
+    sent, wait = _issue_email_otp(user, purpose)
+    if wait:
+        return jsonify({"error": f"Please wait {wait} seconds before requesting another code."}), 429
+    return jsonify({
+        "message": "If an eligible account exists, a code will be sent.",
+        "email_sent": sent,
+    }), 200
 
 
 @auth_bp.post("/otp/verify")
@@ -392,12 +401,13 @@ def verify_email_otp():
         return jsonify({"error": "The code is invalid or expired."}), 400
 
     user = db.session.scalar(select(User).where(User.email == normalized))
-    if user is None or not user.is_active or not user.is_email_verified:
+    if user is None or not user.is_active:
         return jsonify({"error": "The code is invalid or expired."}), 400
+    purpose = "email_otp" if user.is_email_verified else "registration_otp"
     token = db.session.scalar(
         select(AuthToken).where(
             AuthToken.user_id == user.id,
-            AuthToken.purpose == "email_otp",
+            AuthToken.purpose == purpose,
             AuthToken.used_at.is_(None),
             AuthToken.revoked_at.is_(None),
         ).order_by(AuthToken.created_at.desc())
@@ -413,15 +423,18 @@ def verify_email_otp():
         return jsonify({"error": "The code is invalid or expired."}), 400
 
     token.used_at = _now()
+    if purpose == "registration_otp":
+        user.is_email_verified = True
     for old in user.auth_tokens:
-        if old.purpose == "email_otp" and old.id != token.id and old.used_at is None:
+        if old.purpose == purpose and old.id != token.id and old.used_at is None:
             old.revoked_at = _now()
     session.clear()
     session["user_id"] = user.id
     session.permanent = True
     user.last_login_at = _now()
     db.session.commit()
-    return jsonify({"user": user.to_dict()}), 200
+    return jsonify({"user": user.to_dict(), "message": "Email verified. You are signed in."}), 200
+
 
 
 
