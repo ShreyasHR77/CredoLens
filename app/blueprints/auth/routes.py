@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -19,6 +20,13 @@ def _now():
 
 def _hash_token(raw_token):
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+def _hash_otp(code):
+    secret = current_app.config["SECRET_KEY"]
+    if isinstance(secret, str):
+        secret = secret.encode("utf-8")
+    return hmac.new(secret, code.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def _new_token(user, purpose, lifetime):
@@ -342,7 +350,7 @@ def request_email_otp():
     code = f"{secrets.randbelow(1_000_000):06d}"
     record = AuthToken(
         user=user,
-        token_hash=_hash_token(code),
+        token_hash=_hash_otp(code),
         purpose="email_otp",
         expires_at=_now() + timedelta(minutes=current_app.config["EMAIL_OTP_MINUTES"]),
     )
@@ -361,11 +369,12 @@ def request_email_otp():
     except EmailDeliveryError:
         record.revoked_at = _now()
         db.session.commit()
-        return jsonify({"error": "Email delivery is temporarily unavailable. Please try again later."}), 503
+        current_app.logger.warning("OTP email delivery failed for user %s", user.id)
+        return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
     if not sent:
         record.revoked_at = _now()
         db.session.commit()
-        return jsonify({"error": "Email sign-in is not configured yet. Please use password login."}), 503
+        current_app.logger.warning("OTP email delivery is not configured for user %s", user.id)
     return jsonify({"message": "If an eligible account exists, a sign-in code will be sent."}), 200
 
 
@@ -397,7 +406,7 @@ def verify_email_otp():
         return jsonify({"error": "The code is invalid or expired. Request a new one."}), 400
 
     token.attempts += 1
-    if not secrets.compare_digest(token.token_hash, _hash_token(code)):
+    if not hmac.compare_digest(token.token_hash, _hash_otp(code)):
         if token.attempts >= current_app.config["EMAIL_OTP_MAX_ATTEMPTS"]:
             token.revoked_at = _now()
         db.session.commit()
