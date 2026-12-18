@@ -462,9 +462,15 @@ def google_login():
         if user is not None and not user.is_email_verified:
             return jsonify({"error": "Verify this email using the original sign-in method before linking Google."}), 403
         if user is None:
-            user = User(email=normalized, google_sub=google_sub, is_email_verified=True)
+            user = User(
+                email=normalized,
+                google_sub=google_sub,
+                is_email_verified=True,
+                is_active=True,
+            )
             user.set_password(secrets.token_urlsafe(48))
             db.session.add(user)
+            db.session.flush()
         elif user.google_sub not in (None, google_sub):
             return jsonify({"error": "This account is linked to a different Google identity."}), 409
         else:
