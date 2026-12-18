@@ -15,7 +15,7 @@ class User(db.Model):
 
     id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     email = db.Column(db.String(254), unique=True, nullable=False, index=True)
-    password_hash = db.Column(db.String(255), nullable=True)
+    password_hash = db.Column(db.String(255), nullable=False)
     google_sub = db.Column(db.String(255), unique=True, nullable=True, index=True)
     is_email_verified = db.Column(db.Boolean, nullable=False, default=False)
     is_admin = db.Column(db.Boolean, nullable=False, default=False)
@@ -34,7 +34,7 @@ class User(db.Model):
         self.password_hash = generate_password_hash(password, method="scrypt")
 
     def check_password(self, password):
-        return bool(self.password_hash) and check_password_hash(self.password_hash, password)
+        return check_password_hash(self.password_hash, password)
 
     def to_dict(self):
         return {
