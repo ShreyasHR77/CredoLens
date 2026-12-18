@@ -389,7 +389,8 @@ def verify_email_otp():
         select(AuthToken).where(
             AuthToken.user_id == user.id,
             AuthToken.purpose == "email_otp",
-            AuthToken.token_hash == _hash_token(code),
+            AuthToken.used_at.is_(None),
+            AuthToken.revoked_at.is_(None),
         ).order_by(AuthToken.created_at.desc())
     )
     if token is None or not token.is_valid() or token.attempts >= current_app.config["EMAIL_OTP_MAX_ATTEMPTS"]:
