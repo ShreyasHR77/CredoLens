@@ -26,8 +26,9 @@ function showAuth(mode) {
   authTitle.textContent = registering ? "Create your account." : "Welcome back.";
   authDescription.textContent = registering ? "Save your reading desk and keep your checks together." : "Sign in to your CredoLens account.";
   authSubmit.innerHTML = registering ? "Create account <span aria-hidden='true'>→</span>" : "Log in <span aria-hidden='true'>→</span>";
-  document.getElementById("google-signin-wrap").classList.toggle("hidden", registering);
-  document.getElementById("auth-divider").classList.toggle("hidden", registering);
+  document.getElementById("google-signin-wrap").classList.remove("hidden");
+  document.getElementById("auth-divider").classList.remove("hidden");
+  document.getElementById("auth-divider").textContent = registering ? "or sign up with email" : "or use your email";
   document.getElementById("email-otp-controls").classList.toggle("hidden", registering);
   document.getElementById("password-login-fields").classList.remove("hidden");
   document.getElementById("auth-password").required = true;
