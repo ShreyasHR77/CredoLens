@@ -106,3 +106,57 @@ def test_health_endpoint(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.get_json()["database"] == "connected"
+
+def test_email_otp_login(client, app):
+    with app.app_context():
+        user = User(email="reader@example.com", is_email_verified=True)
+        user.set_password("a-strong-password-123")
+        db.session.add(user)
+        db.session.commit()
+
+    with patch("app.blueprints.auth.routes.send_transactional_email", return_value=True), \
+         patch("app.blueprints.auth.routes.secrets.randbelow", return_value=123456):
+        sent = client.post("/api/v1/auth/otp/request", json={"email": "reader@example.com"})
+    assert sent.status_code == 200
+
+    verified = client.post("/api/v1/auth/otp/verify", json={
+        "email": "reader@example.com", "code": "123456"
+    })
+    assert verified.status_code == 200
+    assert verified.get_json()["user"]["email"] == "reader@example.com"
+    assert client.get("/api/v1/auth/me").get_json()["user"] is not None
+
+
+def test_email_otp_rejects_wrong_code_and_limits_attempts(client, app):
+    with app.app_context():
+        user = User(email="reader@example.com", is_email_verified=True)
+        user.set_password("a-strong-password-123")
+        db.session.add(user)
+        db.session.commit()
+
+    with patch("app.blueprints.auth.routes.send_transactional_email", return_value=True), \
+         patch("app.blueprints.auth.routes.secrets.randbelow", return_value=123456):
+        client.post("/api/v1/auth/otp/request", json={"email": "reader@example.com"})
+
+    for _ in range(5):
+        response = client.post("/api/v1/auth/otp/verify", json={
+            "email": "reader@example.com", "code": "999999"
+        })
+        assert response.status_code == 400
+    final = client.post("/api/v1/auth/otp/verify", json={
+        "email": "reader@example.com", "code": "123456"
+    })
+    assert final.status_code == 400
+
+
+def test_google_login_verifies_identity_and_creates_account(client):
+    claims = {
+        "email": "google-reader@example.com",
+        "email_verified": True,
+        "sub": "google-sub-123",
+    }
+    with patch("google.oauth2.id_token.verify_oauth2_token", return_value=claims):
+        response = client.post("/api/v1/auth/google", json={"credential": "fake-google-token"})
+    assert response.status_code == 200
+    assert response.get_json()["user"]["email"] == "google-reader@example.com"
+    assert client.get("/api/v1/auth/me").get_json()["user"] is not None
