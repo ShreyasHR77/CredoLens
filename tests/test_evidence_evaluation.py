@@ -103,7 +103,7 @@ def test_model_claim_mismatch_is_rejected():
 
 def test_no_sources_returns_not_enough_evidence_without_api_call(app):
     with app.app_context():
-        app.config["OPENAI_API_KEY"] = "test-key"
+        app.config["GEMINI_API_KEY"] = "test-key"
         result = evaluate_discovery({"claims": [{
             "claim": "A sufficiently long factual claim.",
             "relevant_sources": [],
@@ -115,12 +115,12 @@ def test_no_sources_returns_not_enough_evidence_without_api_call(app):
 
 def test_missing_api_key_fails_with_clear_message(app):
     with app.app_context():
-        app.config["OPENAI_API_KEY"] = ""
-        with pytest.raises(EvaluationError, match="OPENAI_API_KEY"):
+        app.config["GEMINI_API_KEY"] = ""
+        with pytest.raises(EvaluationError, match="GEMINI_API_KEY"):
             evaluate_discovery({"claims": []})
 
 
-def test_evaluate_endpoint_requires_openai_configuration(client, app, monkeypatch):
+def test_evaluate_endpoint_requires_gemini_configuration(client, app, monkeypatch):
     monkeypatch.setattr(
         "app.blueprints.analysis.routes.discover_evidence",
         lambda _text: {
@@ -133,10 +133,10 @@ def test_evaluate_endpoint_requires_openai_configuration(client, app, monkeypatc
             "discovery_status": "no_candidates_found",
         },
     )
-    app.config["OPENAI_API_KEY"] = ""
+    app.config["GEMINI_API_KEY"] = ""
     response = client.post(
         "/api/v1/analysis/evaluate",
         json={"text": "A sufficiently long factual claim for evaluation."},
     )
     assert response.status_code == 503
-    assert "OPENAI_API_KEY" in response.get_json()["error"]
+    assert "GEMINI_API_KEY" in response.get_json()["error"]
