@@ -30,6 +30,7 @@ function showAuth(mode) {
   document.getElementById("auth-divider").classList.remove("hidden");
   document.getElementById("auth-divider").textContent = registering ? "or sign up with email" : "or use your email";
   document.getElementById("email-otp-controls").classList.remove("hidden");
+  otpSendButton.classList.toggle("hidden", registering);
   otpSendButton.textContent = registering ? "Resend verification code" : "Email me a sign-in code";
   otpVerifyButton.textContent = registering ? "Verify email and continue" : "Verify code";
   document.getElementById("password-login-fields").classList.remove("hidden");
