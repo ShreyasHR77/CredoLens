@@ -1,13 +1,15 @@
-"""Discover and screen scholarly source candidates without deciding claim truth.
+""""Discover and screen scholarly and web source candidates.
 
-Crossref and OpenAlex records are discovery leads, not proof. Relevance
-screening is a transparent lexical heuristic and must not be treated as
-semantic verification or a verdict.
+Crossref, OpenAlex and Tavily records are discovery leads, not proof.
+Relevance screening is a transparent lexical heuristic and must not be
+treated as semantic verification or a verdict.
 """
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
+
+from app.services.web_search import search_web
 
 CROSSREF_URL = "https://api.crossref.org/works"
 OPENALEX_URL = "https://api.openalex.org/works"
@@ -15,7 +17,7 @@ REQUEST_TIMEOUT = (4, 10)
 MAX_CLAIMS = 5
 MAX_RESULTS_PER_PROVIDER = 3
 MIN_RELEVANCE_SCORE = 0.18
-USER_AGENT = "CredoLens/1.0 (scholarly evidence discovery)"
+USER_AGENT = "CredoLens/1.0 (evidence discovery)"
 STOP_WORDS = {
     "about", "after", "also", "among", "because", "been", "being", "between",
     "could", "does", "from", "have", "into", "more", "most", "over", "should",
@@ -59,16 +61,16 @@ def _relevance(claim, title, abstract=None):
 
 
 def _screen_source(claim, source):
-    abstract = source.get("abstract")
+    abstract = source.get("abstract") or source.get("content")
     score = _relevance(claim, source.get("title", ""), abstract)
     source["relevance_score"] = score
     source["relevance_status"] = (
         "potentially_relevant" if score >= MIN_RELEVANCE_SCORE else "low_relevance"
     )
-    # Abstracts are useful for review, but keep the API response bounded.
     if abstract:
-        source["abstract_excerpt"] = re.sub(r"\s+", " ", abstract).strip()[:1200]
+        source["abstract_excerpt"] = re.sub(r"\\s+", " ", abstract).strip()[:1200]
     source.pop("abstract", None)
+    source.pop("content", None)
     return source
 
 
@@ -76,21 +78,19 @@ def extract_claims(text, limit=MAX_CLAIMS):
     """Split submitted text into sentence-level factual claim candidates."""
     if not isinstance(text, str):
         return []
-    cleaned = re.sub(r"\s+", " ", text).strip()
+    cleaned = re.sub(r"\\s+", " ", text).strip()
     if not cleaned:
         return []
 
-    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", cleaned)
+    parts = re.split(r"(?<=[.!?])\\s+(?=[A-Z0-9\\"'])", cleaned)
     claims = []
     seen = set()
     for part in parts:
-        candidate = part.strip(" \t\r\n•-")
+        candidate = part.strip(" \\t\\r\\n•-")
         if len(candidate) < 35:
             continue
-        # Discard generic commentary that describes the text rather than
-        # making a checkable statement about the world.
         if re.match(
-            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\b",
+            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\\b",
             candidate,
             flags=re.IGNORECASE,
         ):
@@ -176,12 +176,25 @@ def _search_openalex(claim):
     return results
 
 
+def _search_tavily(claim):
+    """Return general web discovery candidates; do not treat them as verified."""
+    results = search_web(claim, max_results=5)
+    for result in results:
+        result["source_type"] = "web_page"
+        result["year"] = None
+        result["doi"] = None
+        result["publication"] = None
+        result["publisher"] = None
+        result["abstract"] = result.pop("content", "")
+    return results
+
+
 def discover_for_claim(claim):
-    """Return deduplicated and relevance-screened scholarly discovery leads."""
+    """Return deduplicated and relevance-screened scholarly and web leads."""
     results = []
     errors = []
-    searches = (_search_crossref, _search_openalex)
-    with ThreadPoolExecutor(max_workers=2) as executor:
+    searches = (_search_crossref, _search_openalex, _search_tavily)
+    with ThreadPoolExecutor(max_workers=3) as executor:
         futures = {executor.submit(search, claim): search.__name__ for search in searches}
         for future in as_completed(futures):
             try:
@@ -191,7 +204,8 @@ def discover_for_claim(claim):
 
     unique = {}
     for result in results:
-        key = (result.get("doi") or result.get("url") or result["title"]).casefold()
+        url = result.get("url") or ""
+        key = (result.get("doi") or url or result["title"]).casefold()
         unique.setdefault(key, result)
     screened = [_screen_source(claim, source) for source in unique.values()]
     screened.sort(key=lambda source: source["relevance_score"], reverse=True)
@@ -199,7 +213,7 @@ def discover_for_claim(claim):
 
 
 def discover_evidence(text):
-    """Search scholarly indexes and screen relevance; never infer a verdict."""
+    """Search scholarly indexes and the general web; never infer a verdict."""
     claims = extract_claims(text)
     if not claims:
         return {
@@ -231,8 +245,8 @@ def discover_evidence(text):
     if total_relevant:
         status = "relevant_candidates_found"
         message = (
-            "Potentially relevant scholarly records were found using title and abstract keyword overlap. "
-            "They still require full evidence review; relevance is not proof."
+            "Potentially relevant scholarly and web sources were found using title and excerpt keyword overlap. "
+            "These are discovery candidates, not proof; source quality and claim support still require review."
         )
     elif total_sources:
         status = "low_relevance_candidates"
@@ -242,10 +256,10 @@ def discover_evidence(text):
         )
     elif len(providers_failed) == 2:
         status = "providers_unavailable"
-        message = "Scholarly search providers could not be reached. No conclusion can be drawn."
+        message = "Evidence search providers could not be reached. No conclusion can be drawn."
     else:
         status = "no_candidates_found"
-        message = "No scholarly candidates were returned. This does not mean the claims are false."
+        message = "No evidence candidates were returned. This does not mean the claims are false."
 
     return {
         "claims": output,
