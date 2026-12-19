@@ -123,6 +123,7 @@ def _prepare_evidence(discovery):
                 "provider": source.get("provider"),
                 "year": source.get("year"),
                 "excerpt": excerpt,
+                "source_assessment": source.get("source_assessment") or {},
             }
             sources.append({"source_id": source_id, "excerpt": excerpt})
         claim_inputs.append({"claim": item.get("claim", ""), "sources": sources})
@@ -156,8 +157,11 @@ def _validate_result(result, source_lookup, expected_claims):
                 "stance": stance,
                 "quote": quote,
                 "reason": item.get("reason", ""),
-                "source": {key: source[key] for key in
-                           ("title", "url", "doi", "provider", "year")},
+                "source": {
+                    **{key: source[key] for key in
+                       ("title", "url", "doi", "provider", "year")},
+                    "source_assessment": source.get("source_assessment") or {},
+                },
             })
 
         assessment = generated.get("assessment")
