@@ -166,16 +166,21 @@ def _validate_result(result, source_lookup, expected_claims):
 
         # Require corroboration from at least two distinct retrieved records
         # and stance-compatible quotations before making a directional claim.
+        def independent_source_key(item):
+            source = item["source"]
+            doi = (source.get("doi") or "").strip().casefold()
+            url = (source.get("url") or "").strip().rstrip("/").casefold()
+            return "doi:" + doi if doi else "url:" + url if url else "id:" + item["source_id"]
+
         source_ids_by_stance = {
             stance: {
-                item["source_id"] for item in verified_evidence
+                independent_source_key(item) for item in verified_evidence
                 if item["stance"] == stance
             }
             for stance in ("supports", "contradicts")
         }
-        has_multiple_sources = len({
-            item["source_id"] for item in verified_evidence
-        }) >= 2
+        all_source_keys = {independent_source_key(item) for item in verified_evidence}
+        has_multiple_sources = len(all_source_keys) >= 2
         has_supporting_corroboration = (
             has_multiple_sources and len(source_ids_by_stance["supports"]) >= 2
         )
@@ -217,12 +222,20 @@ def _validate_result(result, source_lookup, expected_claims):
         for claim in verified_claims for item in claim["evidence"]
         if item["source"].get("doi") or item["source"].get("url")
     }
-    verdict = result.get("verdict")
-    if verdict not in {"Supported", "Disputed", "False", "Not enough evidence"}:
-        raise EvaluationError("The evidence evaluator returned an unknown verdict.")
-    if verdict != "Not enough evidence" and len(cited_urls) < 2:
+    # Derive the overall label from validated per-claim assessments, not the
+    # model's free-standing summary label (which could contradict the claims).
+    assessments = {claim["assessment"] for claim in verified_claims}
+    if not assessments or assessments == {"not_enough_evidence"}:
         verdict = "Not enough evidence"
-    if not any(claim["evidence"] for claim in verified_claims):
+    elif "disputed" in assessments or (
+        "supported" in assessments and "false" in assessments
+    ):
+        verdict = "Disputed"
+    elif assessments == {"supported"}:
+        verdict = "Supported"
+    elif assessments == {"false"}:
+        verdict = "False"
+    else:
         verdict = "Not enough evidence"
 
     return {
