@@ -142,3 +142,50 @@ def test_web_discover_endpoint_rejects_short_text(client):
         json={"text": "Too short"},
     )
     assert response.status_code == 400
+
+
+
+def test_invalid_duplicate_does_not_hide_later_usable_result(app, monkeypatch):
+    app.config["TAVILY_API_KEY"] = "test-key"
+
+    class FakeResponse:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"results": [
+                {
+                    "title": "Missing excerpt",
+                    "url": "https://example.org/shared",
+                    "content": "",
+                },
+                {
+                    "title": "Usable source",
+                    "url": "https://example.org/shared/",
+                    "content": "A valid excerpt for review.",
+                },
+            ]}
+
+    monkeypatch.setattr(web.requests, "post", lambda *args, **kwargs: FakeResponse())
+    with app.app_context():
+        sources, status = web.search_web_for_claim("A test claim.")
+
+    assert status == "completed"
+    assert len(sources) == 1
+    assert sources[0]["title"] == "Usable source"
+
+
+def test_discover_web_evidence_reports_no_leads_without_false_verdict(app, monkeypatch):
+    app.config["TAVILY_API_KEY"] = "test-key"
+    monkeypatch.setattr(web, "search_web_for_claim", lambda claim: ([], "completed"))
+
+    with app.app_context():
+        result = web.discover_web_evidence(
+            "A sufficiently long factual claim for search.",
+            lambda text: ["A sufficiently long factual claim for search."],
+        )
+
+    assert result["discovery_status"] == "no_search_leads"
+    assert result["sources_found"] == 0
+    assert "does not mean the claims are false" in result["message"]
+    assert "verdict" not in result
