@@ -157,9 +157,17 @@ def _validate_result(result, source_lookup, expected_claims):
                            ("title", "url", "doi", "provider", "year")},
             })
 
+        assessment = generated.get("assessment")
+        if assessment not in {"supported", "disputed", "false", "not_enough_evidence"}:
+            assessment = "not_enough_evidence"
+        # A claim cannot retain a positive or negative assessment when none
+        # of its supporting quotations survived source/quote validation.
+        if not verified_evidence:
+            assessment = "not_enough_evidence"
+
         verified_claims.append({
             "claim": expected["claim"],
-            "assessment": generated.get("assessment"),
+            "assessment": assessment,
             "explanation": generated.get("explanation", ""),
             "evidence": verified_evidence,
         })
