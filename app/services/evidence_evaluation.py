@@ -148,9 +148,12 @@ def _validate_result(result, source_lookup, expected_claims):
                 continue
             if quote not in source["excerpt"]:
                 continue
+            stance = item.get("stance")
+            if stance not in {"supports", "contradicts", "context", "unclear"}:
+                continue
             verified_evidence.append({
                 "source_id": source_id,
-                "stance": item.get("stance"),
+                "stance": stance,
                 "quote": quote,
                 "reason": item.get("reason", ""),
                 "source": {key: source[key] for key in
@@ -160,8 +163,39 @@ def _validate_result(result, source_lookup, expected_claims):
         assessment = generated.get("assessment")
         if assessment not in {"supported", "disputed", "false", "not_enough_evidence"}:
             assessment = "not_enough_evidence"
-        # A claim cannot retain a positive or negative assessment when none
-        # of its supporting quotations survived source/quote validation.
+
+        # Require corroboration from at least two distinct retrieved records
+        # and stance-compatible quotations before making a directional claim.
+        source_ids_by_stance = {
+            stance: {
+                item["source_id"] for item in verified_evidence
+                if item["stance"] == stance
+            }
+            for stance in ("supports", "contradicts")
+        }
+        has_multiple_sources = len({
+            item["source_id"] for item in verified_evidence
+        }) >= 2
+        has_supporting_corroboration = (
+            has_multiple_sources and len(source_ids_by_stance["supports"]) >= 2
+        )
+        has_contradicting_corroboration = (
+            has_multiple_sources and len(source_ids_by_stance["contradicts"]) >= 2
+        )
+        has_both_sides = (
+            bool(source_ids_by_stance["supports"])
+            and bool(source_ids_by_stance["contradicts"])
+            and has_multiple_sources
+        )
+
+        if (
+            assessment == "supported" and not has_supporting_corroboration
+        ) or (
+            assessment == "false" and not has_contradicting_corroboration
+        ) or (
+            assessment == "disputed" and not has_both_sides
+        ):
+            assessment = "not_enough_evidence"
         if not verified_evidence:
             assessment = "not_enough_evidence"
 
