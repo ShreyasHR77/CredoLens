@@ -161,3 +161,91 @@ def test_claim_without_verified_evidence_is_marked_not_enough_evidence():
     }, {}, claims)
     assert result["claims"][0]["assessment"] == "not_enough_evidence"
     assert result["claims"][0]["evidence"] == []
+
+
+
+def test_directional_claim_requires_two_distinct_supporting_sources():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Source two", "url": "https://two.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "Claim supported.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both sources support the claim.",
+            "evidence": [{
+                "source_id": "c1s1", "stance": "supports",
+                "quote": "Evidence one.", "reason": "Direct support.",
+            }],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["verdict"] == "Not enough evidence"
+
+
+def test_directional_claim_is_retained_with_two_distinct_supporting_sources():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Source two", "url": "https://two.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "Claim supported.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both sources support the claim.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports",
+                 "quote": "Evidence one.", "reason": "Direct support."},
+                {"source_id": "c1s2", "stance": "supports",
+                 "quote": "Evidence two.", "reason": "Independent corroboration."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "supported"
+    assert len(result["claims"][0]["evidence"]) == 2
+
+
+def test_invalid_evidence_stance_is_discarded():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "Claim supported.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "The source supports the claim.",
+            "evidence": [{
+                "source_id": "c1s1", "stance": "made_up",
+                "quote": "Evidence one.", "reason": "Direct support.",
+            }],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["evidence"] == []
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
