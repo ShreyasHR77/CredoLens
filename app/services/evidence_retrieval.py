@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 
 from app.services.web_search import search_web
+from app.services.source_assessment import assess_source_record
 
 CROSSREF_URL = "https://api.crossref.org/works"
 OPENALEX_URL = "https://api.openalex.org/works"
@@ -215,6 +216,8 @@ def discover_for_claim(claim):
         key = (result.get("doi") or url or result["title"]).casefold()
         unique.setdefault(key, result)
     screened = [_screen_source(claim, source) for source in unique.values()]
+    for source in screened:
+        source["source_assessment"] = assess_source_record(source)
     screened.sort(key=lambda source: source["relevance_score"], reverse=True)
     return screened, errors
 
