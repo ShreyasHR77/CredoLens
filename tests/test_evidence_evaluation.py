@@ -140,3 +140,24 @@ def test_evaluate_endpoint_requires_gemini_configuration(client, app, monkeypatc
     )
     assert response.status_code == 503
     assert "GEMINI_API_KEY" in response.get_json()["error"]
+
+def test_claim_without_verified_evidence_is_marked_not_enough_evidence():
+    claims = [{"claim": "A sufficiently long factual claim.", "sources": []}]
+    result = _validate_result({
+        "verdict": "Not enough evidence",
+        "summary": "No verified evidence.",
+        "claims": [{
+            "claim": claims[0]["claim"],
+            "assessment": "supported",
+            "explanation": "The model says it is supported.",
+            "evidence": [{
+                "source_id": "missing",
+                "stance": "supports",
+                "quote": "A quote that cannot be verified.",
+                "reason": "Reason",
+            }],
+        }],
+        "limitations": [],
+    }, {}, claims)
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["claims"][0]["evidence"] == []
