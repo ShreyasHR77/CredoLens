@@ -35,4 +35,5 @@ jobs:
       - name: Run test suite
         env:
           FLASK_ENV: testing
-        run: pytest -q
+          PYTHONPATH: .
+        run: python -m pytest -q
