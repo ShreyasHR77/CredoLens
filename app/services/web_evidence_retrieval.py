@@ -67,7 +67,9 @@ def search_web_for_claim(claim):
         content = item.get("content")
         if not isinstance(title, str) or not title.strip():
             continue
-        excerpt = content.strip()[:MAX_EXCERPT_LENGTH] if isinstance(content, str) else ""
+        if not isinstance(content, str) or not content.strip():
+            continue
+        excerpt = content.strip()[:MAX_EXCERPT_LENGTH]
         sources.append({
             "provider": "Tavily",
             "title": title.strip()[:500],
