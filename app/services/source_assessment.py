@@ -89,6 +89,7 @@ def assess_source_record(source):
             "These are visible metadata and domain indicators only. They do not "
             "verify author identity, editorial standards, peer review, study "
             "methods, conflicts of interest, independence, or claim accuracy. "
-            "A government or education domain suffix is not a guarantee of quality."
+            "A government or education domain suffix is not a guarantee of quality. "
+            "No credibility score is calculated from these metadata indicators."
         ),
     }
