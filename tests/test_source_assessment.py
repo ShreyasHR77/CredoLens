@@ -58,3 +58,28 @@ def test_country_code_government_domain_is_identified_cautiously():
     })
 
     assert result["domain_indicator"] == "government_domain_suffix"
+
+
+
+def test_sparse_record_reports_missing_title_provider_and_domain():
+    result = assess_source_record({
+        "source_type": "web_search_result",
+        "excerpt": "A short excerpt.",
+    })
+
+    assert "source_title_not_available" in result["review_warnings"]
+    assert "search_provider_not_identified" in result["review_warnings"]
+    assert "domain_not_available_for_review" in result["review_warnings"]
+
+
+def test_http_source_gets_transport_warning_without_quality_verdict():
+    result = assess_source_record({
+        "provider": "Tavily",
+        "source_type": "web_page",
+        "title": "Example article",
+        "url": "http://example.com/article",
+    })
+
+    assert "source_url_uses_unencrypted_http" in result["review_warnings"]
+    assert result["domain_indicator"] == "other_or_unclassified_domain"
+    assert "credibility_score" not in result
