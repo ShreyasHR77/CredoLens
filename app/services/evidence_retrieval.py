@@ -261,7 +261,7 @@ def discover_evidence(text):
             "Search returned records, but none passed the preliminary relevance screen. "
             "No conclusion can be drawn about the claims."
         )
-    elif len(providers_failed) == 2:
+    elif len(providers_failed) >= 3:
         status = "providers_unavailable"
         message = "Evidence search providers could not be reached. No conclusion can be drawn."
     else:
