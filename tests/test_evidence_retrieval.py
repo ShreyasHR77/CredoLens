@@ -122,10 +122,11 @@ def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
         }], "completed"),
     )
 
-    results = evidence_retrieval._search_tavily(
+    results, status = evidence_retrieval._search_tavily(
         "Global climate change is causing temperatures to rise over time."
     )
 
+    assert status == "completed"
     assert len(results) == 1
     assert results[0]["provider"] == "Tavily"
     assert results[0]["source_type"] == "web_page"
@@ -145,8 +146,8 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
             "title": "Global climate change and rising temperatures",
             "url": "https://example.org/climate",
             "source_type": "web_page",
-            "excerpt": "Global climate change is associated with rising temperatures.",
-            "published_date": "2024-01-01",
+            "abstract": "Global climate change is associated with rising temperatures.",
+            "year": 2024,
         }], "completed"),
     )
 
@@ -161,7 +162,7 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
     assert sources[0]["relevance_status"] == "potentially_relevant"
     assert sources[0]["source_type"] == "web_page"
     assert "abstract_excerpt" in sources[0]
-    assert "excerpt" not in sources[0]
+    assert "abstract" not in sources[0]
     assert "source_assessment" in sources[0]
     assert sources[0]["source_assessment"]["record_category"] == "general_web_search_result"
     assert "author_not_identified_in_search_record" in sources[0]["source_assessment"]["review_warnings"]
