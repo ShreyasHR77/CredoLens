@@ -161,6 +161,9 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
     assert sources[0]["source_type"] == "web_page"
     assert "abstract_excerpt" in sources[0]
     assert "abstract" not in sources[0]
+    assert "source_assessment" in sources[0]
+    assert sources[0]["source_assessment"]["record_category"] == "general_web_search_result"
+    assert "author_not_identified_in_search_record" in sources[0]["source_assessment"]["review_warnings"]
 
 def test_discover_evidence_reports_all_three_providers_unavailable(monkeypatch):
     def failed_discovery(claim):
