@@ -193,14 +193,21 @@ def discover_for_claim(claim):
     """Return deduplicated and relevance-screened scholarly and web leads."""
     results = []
     errors = []
-    searches = (_search_crossref, _search_openalex, _search_tavily)
-    with ThreadPoolExecutor(max_workers=3) as executor:
+    searches = (_search_crossref, _search_openalex)
+    with ThreadPoolExecutor(max_workers=2) as executor:
         futures = {executor.submit(search, claim): search.__name__ for search in searches}
         for future in as_completed(futures):
             try:
                 results.extend(future.result())
             except (requests.RequestException, ValueError, KeyError) as exc:
                 errors.append(futures[future])
+
+    # Tavily reads Flask configuration, so call it in the request's app context
+    # rather than in a worker thread where current_app would be unavailable.
+    try:
+        results.extend(_search_tavily(claim))
+    except (requests.RequestException, ValueError, KeyError) as exc:
+        errors.append("_search_tavily")
 
     unique = {}
     for result in results:
