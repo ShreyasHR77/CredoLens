@@ -41,3 +41,49 @@ def test_prepare_endpoint_accepts_text(client):
     assert payload["analysis_ready"] is False
     assert payload["source"]["text"].startswith("This is")
     assert "verdict" not in payload
+
+
+
+def test_extract_pdf_rejects_non_pdf_filename():
+    from io import BytesIO
+    from werkzeug.datastructures import FileStorage
+    from app.services.content_extraction import extract_pdf
+
+    upload = FileStorage(
+        stream=BytesIO(b"%PDF-1.4"),
+        filename="research.txt",
+        content_type="application/pdf",
+    )
+    try:
+        extract_pdf(upload)
+    except ContentExtractionError as exc:
+        assert "Only PDF files" in str(exc)
+    else:
+        raise AssertionError("Non-PDF filename should be rejected")
+
+
+def test_extract_pdf_rejects_invalid_pdf_signature():
+    from io import BytesIO
+    from werkzeug.datastructures import FileStorage
+    from app.services.content_extraction import extract_pdf
+
+    upload = FileStorage(
+        stream=BytesIO(b"not a pdf document"),
+        filename="research.pdf",
+        content_type="application/pdf",
+    )
+    try:
+        extract_pdf(upload)
+    except ContentExtractionError as exc:
+        assert "not a valid PDF" in str(exc)
+    else:
+        raise AssertionError("Invalid PDF content should be rejected")
+
+
+def test_article_url_rejects_non_http_scheme():
+    try:
+        _validate_public_url("file:///etc/passwd")
+    except ContentExtractionError as exc:
+        assert "Only public http://" in str(exc)
+    else:
+        raise AssertionError("Non-HTTP URL schemes must be rejected")
