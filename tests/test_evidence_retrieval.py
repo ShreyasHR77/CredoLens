@@ -118,7 +118,7 @@ def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
             "url": "https://example.org/climate",
             "excerpt": "Research describes global climate change and rising temperatures.",
             "provider": "Tavily",
-            "source_type": "web_search_result",
+            "source_type": "web_page",
         }], "completed"),
     )
 
@@ -128,7 +128,7 @@ def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
 
     assert len(results) == 1
     assert results[0]["provider"] == "Tavily"
-    assert results[0]["source_type"] == "web_search_result"
+    assert results[0]["source_type"] == "web_page"
     assert results[0]["url"] == "https://example.org/climate"
     assert "climate change" in results[0]["excerpt"].lower()
     assert "doi" not in results[0]
@@ -144,7 +144,7 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
             "provider": "Tavily",
             "title": "Global climate change and rising temperatures",
             "url": "https://example.org/climate",
-            "source_type": "web_search_result",
+            "source_type": "web_page",
             "excerpt": "Global climate change is associated with rising temperatures.",
             "published_date": "2024-01-01",
         }], "completed"),
@@ -159,7 +159,7 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
     assert len(sources) == 1
     assert sources[0]["provider"] == "Tavily"
     assert sources[0]["relevance_status"] == "potentially_relevant"
-    assert sources[0]["source_type"] == "web_search_result"
+    assert sources[0]["source_type"] == "web_page"
     assert "abstract_excerpt" in sources[0]
     assert "excerpt" not in sources[0]
     assert "source_assessment" in sources[0]
