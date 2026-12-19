@@ -4,7 +4,8 @@ These checks are descriptive only. A domain suffix or metadata field does
 not establish accuracy, independence, peer review, methodological strength,
 or whether a source supports a claim.
 """
-import re\nfrom urllib.parse import urlparse
+import re
+from urllib.parse import urlparse
 
 
 def _domain_indicator(url):
@@ -17,9 +18,9 @@ def _domain_indicator(url):
     if not hostname:
         return {"domain": None, "domain_indicator": "domain_unavailable"}
 
-    if hostname.endswith(".gov") or re.search(r"\\.gov\\.[a-z]{2}$", hostname):
+    if hostname.endswith(".gov") or re.search(r"\.gov\.[a-z]{2}$", hostname):
         indicator = "government_domain_suffix"
-    elif hostname.endswith(".edu") or __import__("re").search(r"\\.edu\\.[a-z]{2}$", hostname):
+    elif hostname.endswith(".edu") or re.search(r"\.edu\.[a-z]{2}$", hostname):
         indicator = "education_domain_suffix"
     elif hostname.endswith(".ac.uk") or hostname.endswith(".edu.au"):
         indicator = "academic_domain_suffix"
@@ -70,16 +71,17 @@ def assess_source_record(source):
     return {
         "source_type": source_type,
         "record_category": (
-            "scholarly_index_record" if is_scholarly else "general_web_search_result"
-            if source_type in {"web_page", "web_search_result"} else "unclassified_record"
+            "scholarly_index_record" if is_scholarly else
+            "general_web_search_result" if source_type in {"web_page", "web_search_result"} else
+            "unclassified_record"
         ),
         "metadata_fields": fields,
         "metadata_fields_present": present,
         "metadata_fields_missing": missing,
         "metadata_completeness": (
-            "more_record_details_available" if len(present) >= 7
-            else "limited_record_details" if len(present) >= 4
-            else "sparse_record_details"
+            "more_record_details_available" if len(present) >= 7 else
+            "limited_record_details" if len(present) >= 4 else
+            "sparse_record_details"
         ),
         **domain,
         "review_warnings": warnings,
