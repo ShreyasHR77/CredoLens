@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
 
-from app.services.web_search import search_web
+from app.services.web_evidence_retrieval import WebEvidenceError, search_web_for_claim
 from app.services.source_assessment import assess_source_record
 
 CROSSREF_URL = "https://api.crossref.org/works"
@@ -178,16 +178,11 @@ def _search_openalex(claim):
 
 
 def _search_tavily(claim):
-    """Return general web discovery candidates; do not treat them as verified."""
-    results = search_web(claim, max_results=5)
-    for result in results:
-        result["source_type"] = "web_page"
-        result["year"] = None
-        result["doi"] = None
-        result["publication"] = None
-        result["publisher"] = None
-        result["abstract"] = result.pop("content", "")
-    return results
+    """Return validated Tavily leads and preserve provider status."""
+    results, status = search_web_for_claim(claim)
+    if status == "not_configured":
+        return [], status
+    return results, status
 
 
 def discover_for_claim(claim):
@@ -206,8 +201,11 @@ def discover_for_claim(claim):
     # Tavily reads Flask configuration, so call it in the request's app context
     # rather than in a worker thread where current_app would be unavailable.
     try:
-        results.extend(_search_tavily(claim))
-    except (requests.RequestException, ValueError, KeyError) as exc:
+        tavily_results, tavily_status = _search_tavily(claim)
+        results.extend(tavily_results)
+        if tavily_status == "not_configured":
+            errors.append("_search_tavily_not_configured")
+    except (WebEvidenceError, requests.RequestException, ValueError, KeyError):
         errors.append("_search_tavily")
 
     unique = {}
@@ -238,12 +236,14 @@ def discover_evidence(text):
     total_sources = 0
     total_relevant = 0
     providers_failed = set()
+    providers_not_configured = set()
     for claim in claims:
         sources, errors = discover_for_claim(claim)
         relevant = [source for source in sources if source["relevance_status"] == "potentially_relevant"]
         total_sources += len(sources)
         total_relevant += len(relevant)
-        providers_failed.update(errors)
+        providers_failed.update(e for e in errors if not e.endswith("_not_configured"))
+        providers_not_configured.update(e.removesuffix("_not_configured") for e in errors if e.endswith("_not_configured"))
         output.append({
             "claim": claim,
             "sources": sources,
@@ -264,9 +264,12 @@ def discover_evidence(text):
             "Search returned records, but none passed the preliminary relevance screen. "
             "No conclusion can be drawn about the claims."
         )
-    elif len(providers_failed) >= 3:
+    elif providers_failed:
         status = "providers_unavailable"
-        message = "Evidence search providers could not be reached. No conclusion can be drawn."
+        message = "One or more evidence search providers could not be reached. No conclusion can be drawn."
+    elif providers_not_configured:
+        status = "web_search_not_configured"
+        message = "General web search is not configured on this server. Scholarly search returned no candidates."
     else:
         status = "no_candidates_found"
         message = "No evidence candidates were returned. This does not mean the claims are false."
@@ -277,5 +280,6 @@ def discover_evidence(text):
         "relevant_sources_found": total_relevant,
         "discovery_status": status,
         "providers_unavailable": sorted(providers_failed),
+        "providers_not_configured": sorted(providers_not_configured),
         "message": message,
     }
