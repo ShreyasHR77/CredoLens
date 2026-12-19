@@ -4,7 +4,7 @@ These checks are descriptive only. A domain suffix or metadata field does
 not establish accuracy, independence, peer review, methodological strength,
 or whether a source supports a claim.
 """
-from urllib.parse import urlparse
+import re\nfrom urllib.parse import urlparse
 
 
 def _domain_indicator(url):
@@ -17,7 +17,7 @@ def _domain_indicator(url):
     if not hostname:
         return {"domain": None, "domain_indicator": "domain_unavailable"}
 
-    if hostname.endswith(".gov") or __import__("re").search(r"\\.gov\\.[a-z]{2}$", hostname):
+    if hostname.endswith(".gov") or re.search(r"\\.gov\\.[a-z]{2}$", hostname):
         indicator = "government_domain_suffix"
     elif hostname.endswith(".edu") or __import__("re").search(r"\\.edu\\.[a-z]{2}$", hostname):
         indicator = "education_domain_suffix"
