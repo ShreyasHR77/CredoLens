@@ -112,14 +112,14 @@ def test_discover_endpoint_rejects_short_text(client):
 def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
     monkeypatch.setattr(
         evidence_retrieval,
-        "search_web",
-        lambda query, max_results=5: [{
+        "search_web_for_claim",
+        lambda claim: ([{
             "title": "Climate research overview",
             "url": "https://example.org/climate",
-            "content": "Research describes global climate change and rising temperatures.",
-            "score": 0.91,
+            "excerpt": "Research describes global climate change and rising temperatures.",
             "provider": "Tavily",
-        }],
+            "source_type": "web_search_result",
+        }], "completed"),
     )
 
     results = evidence_retrieval._search_tavily(
@@ -128,10 +128,10 @@ def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
 
     assert len(results) == 1
     assert results[0]["provider"] == "Tavily"
-    assert results[0]["source_type"] == "web_page"
+    assert results[0]["source_type"] == "web_search_result"
     assert results[0]["url"] == "https://example.org/climate"
-    assert "climate change" in results[0]["abstract"].lower()
-    assert results[0]["doi"] is None
+    assert "climate change" in results[0]["excerpt"].lower()
+    assert "doi" not in results[0]
 
 
 def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
@@ -140,13 +140,14 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
     monkeypatch.setattr(
         evidence_retrieval,
         "_search_tavily",
-        lambda claim: [{
+        lambda claim: ([{
             "provider": "Tavily",
             "title": "Global climate change and rising temperatures",
             "url": "https://example.org/climate",
-            "source_type": "web_page",
-            "abstract": "Global climate change is associated with rising temperatures.",
-        }],
+            "source_type": "web_search_result",
+            "excerpt": "Global climate change is associated with rising temperatures.",
+            "published_date": "2024-01-01",
+        }], "completed"),
     )
 
     with app.app_context():
@@ -158,9 +159,9 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
     assert len(sources) == 1
     assert sources[0]["provider"] == "Tavily"
     assert sources[0]["relevance_status"] == "potentially_relevant"
-    assert sources[0]["source_type"] == "web_page"
+    assert sources[0]["source_type"] == "web_search_result"
     assert "abstract_excerpt" in sources[0]
-    assert "abstract" not in sources[0]
+    assert "excerpt" not in sources[0]
     assert "source_assessment" in sources[0]
     assert sources[0]["source_assessment"]["record_category"] == "general_web_search_result"
     assert "author_not_identified_in_search_record" in sources[0]["source_assessment"]["review_warnings"]
