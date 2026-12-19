@@ -249,3 +249,60 @@ def test_invalid_evidence_stance_is_discarded():
 
     assert result["claims"][0]["evidence"] == []
     assert result["claims"][0]["assessment"] == "not_enough_evidence"
+
+
+def test_overall_verdict_is_derived_from_claim_assessments_not_model_label():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Source two", "url": "https://two.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "False",
+        "summary": "The model-level label conflicts with the claim assessment.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both sources support the claim.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports", "quote": "Evidence one.", "reason": "Direct."},
+                {"source_id": "c1s2", "stance": "supports", "quote": "Evidence two.", "reason": "Direct."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["verdict"] == "Supported"
+
+
+def test_same_doi_records_do_not_count_as_independent_corroboration():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Index copy one", "url": "https://one.example", "doi": "10.1234/same",
+                 "provider": "Crossref", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Index copy two", "url": "https://two.example", "doi": "10.1234/same",
+                 "provider": "OpenAlex", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "The same paper appears in two indexes.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both records refer to one paper.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports", "quote": "Evidence one.", "reason": "Direct."},
+                {"source_id": "c1s2", "stance": "supports", "quote": "Evidence two.", "reason": "Same paper."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["verdict"] == "Not enough evidence"
