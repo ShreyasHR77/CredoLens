@@ -56,6 +56,10 @@ def assess_source_record(source):
     missing = [name for name, available in fields.items() if not available]
 
     warnings = []
+    if not fields["title"]:
+        warnings.append("source_title_not_available")
+    if not fields["provider"]:
+        warnings.append("search_provider_not_identified")
     if not fields["author"]:
         warnings.append("author_not_identified_in_search_record")
     if not (fields["publication_year"] or fields["publication_date"]):
@@ -66,8 +70,14 @@ def assess_source_record(source):
         warnings.append("source_url_not_available")
     if is_scholarly and not fields["doi"]:
         warnings.append("doi_not_available_in_search_record")
+    if is_scholarly and not (fields["publication"] or fields["publisher"]):
+        warnings.append("publication_venue_not_available_in_search_record")
 
     domain = _domain_indicator(source.get("url"))
+    if domain["domain_indicator"] == "domain_unavailable":
+        warnings.append("domain_not_available_for_review")
+    elif (source.get("url") or "").casefold().startswith("http://"):
+        warnings.append("source_url_uses_unencrypted_http")
     return {
         "source_type": source_type,
         "record_category": (
