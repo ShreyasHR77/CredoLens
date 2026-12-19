@@ -29,6 +29,44 @@ def test_prepare_evidence_assigns_stable_ids_and_uses_only_available_excerpts():
     assert list(lookup) == ["c1s1"]
 
 
+def test_source_assessment_survives_evidence_preparation_and_validation():
+    assessment = {
+        "metadata_completeness": "sparse_record_details",
+        "review_warnings": ["author_not_identified_in_search_record"],
+        "domain_indicator": "other_or_unclassified_domain",
+        "limitations": "Metadata does not establish accuracy.",
+    }
+    discovery = {"claims": [{
+        "claim": "A sufficiently long factual claim.",
+        "relevant_sources": [{
+            "title": "A source",
+            "abstract_excerpt": "An exact excerpt from the source.",
+            "url": "https://example.org/source",
+            "provider": "Tavily",
+            "source_assessment": assessment,
+        }],
+    }]}
+    claims, lookup = _prepare_evidence(discovery)
+    result = _validate_result({
+        "verdict": "Not enough evidence",
+        "summary": "More review is needed.",
+        "claims": [{
+            "claim": claims[0]["claim"],
+            "assessment": "not_enough_evidence",
+            "explanation": "The excerpt is not conclusive.",
+            "evidence": [{
+                "source_id": "c1s1",
+                "stance": "unclear",
+                "quote": "An exact excerpt from the source.",
+                "reason": "Context is limited.",
+            }],
+        }],
+        "limitations": [],
+    }, lookup, claims)
+    source = result["claims"][0]["evidence"][0]["source"]
+    assert source["source_assessment"] == assessment
+
+
 def test_unverified_quote_is_removed_and_verdict_fails_closed():
     discovery = {
         "claims": [{
