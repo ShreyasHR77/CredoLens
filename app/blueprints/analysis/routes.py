@@ -60,7 +60,7 @@ def prepare_content():
 @analysis_bp.post("/discover")
 @limiter.limit("3 per minute")
 def discover_sources():
-    """Find scholarly source candidates for claims in already prepared text."""
+    """Find scholarly and general-web source candidates for claims in prepared text."""
     data = request.get_json(silent=True) or {}
     text = data.get("text")
     if not isinstance(text, str) or len(text.strip()) < 20:
@@ -77,7 +77,7 @@ def discover_sources():
             **result,
         }), 200
     except Exception:
-        current_app.logger.exception("Unexpected scholarly evidence discovery error")
+        current_app.logger.exception("Unexpected scholarly and web evidence discovery error")
         return jsonify({"error": "Evidence discovery could not be completed. Please try again."}), 500
 
 
@@ -156,7 +156,7 @@ def compare_claim_evidence():
 @analysis_bp.post("/evaluate")
 @limiter.limit("2 per minute")
 def evaluate_claim_evidence():
-    """Run an AI-assisted assessment over retrieved scholarly evidence."""
+    """Run an AI-assisted assessment over retrieved scholarly and general-web evidence candidates."""
     data = request.get_json(silent=True) or {}
     text = data.get("text")
     if not isinstance(text, str) or len(text.strip()) < 20:
