@@ -325,6 +325,37 @@ function renderCredibilityReport(report) {
           link.textContent = "Open original source ↗";
           evidence.appendChild(link);
         }
+        const assessment = item.source?.source_assessment;
+        if (assessment && typeof assessment === "object") {
+          const warnings = Array.isArray(assessment.review_warnings)
+            ? assessment.review_warnings : [];
+          const metadata = assessment.metadata_completeness;
+          if (metadata || warnings.length) {
+            const quality = document.createElement("div");
+            quality.className = "source-assessment";
+            if (metadata) {
+              addReportText(quality, "p", "source-metadata-status",
+                "Record details: " + metadata.replaceAll("_", " "));
+            }
+            if (warnings.length) {
+              addReportText(quality, "strong", "", "Metadata to review");
+              const warningList = document.createElement("ul");
+              warnings.forEach((warning) => {
+                addReportText(warningList, "li", "", warning.replaceAll("_", " "));
+              });
+              quality.appendChild(warningList);
+            }
+            if (assessment.domain_indicator) {
+              addReportText(quality, "p", "source-domain-indicator",
+                "Domain indicator: " + assessment.domain_indicator.replaceAll("_", " "));
+            }
+            evidence.appendChild(quality);
+          }
+          if (assessment.limitations) {
+            addReportText(evidence, "p", "source-assessment-limitations",
+              assessment.limitations);
+          }
+        }
         section.appendChild(evidence);
       });
       reportPanel.appendChild(section);
