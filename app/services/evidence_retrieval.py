@@ -1,4 +1,4 @@
-""""Discover and screen scholarly and web source candidates.
+"""Discover and screen scholarly and web source candidates.
 
 Crossref, OpenAlex and Tavily records are discovery leads, not proof.
 Relevance screening is a transparent lexical heuristic and must not be
@@ -68,7 +68,7 @@ def _screen_source(claim, source):
         "potentially_relevant" if score >= MIN_RELEVANCE_SCORE else "low_relevance"
     )
     if abstract:
-        source["abstract_excerpt"] = re.sub(r"\\s+", " ", abstract).strip()[:1200]
+        source["abstract_excerpt"] = re.sub(r"\s+", " ", abstract).strip()[:1200]
     source.pop("abstract", None)
     source.pop("content", None)
     return source
@@ -78,19 +78,19 @@ def extract_claims(text, limit=MAX_CLAIMS):
     """Split submitted text into sentence-level factual claim candidates."""
     if not isinstance(text, str):
         return []
-    cleaned = re.sub(r"\\s+", " ", text).strip()
+    cleaned = re.sub(r"\s+", " ", text).strip()
     if not cleaned:
         return []
 
-    parts = re.split(r"(?<=[.!?])\\s+(?=[A-Z0-9\\"'])", cleaned)
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", cleaned)
     claims = []
     seen = set()
     for part in parts:
-        candidate = part.strip(" \\t\\r\\n•-")
+        candidate = part.strip(" \t\r\n•-")
         if len(candidate) < 35:
             continue
         if re.match(
-            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\\b",
+            r"^(this|that) (is|was) (a |an )?(scientific |factual )?(claim|statement|opinion)\b",
             candidate,
             flags=re.IGNORECASE,
         ):
