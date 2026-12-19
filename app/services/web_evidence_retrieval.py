@@ -62,13 +62,13 @@ def search_web_for_claim(claim):
         normalized_url = url.strip().rstrip("/")
         if normalized_url in seen_urls:
             continue
-        seen_urls.add(normalized_url)
         title = item.get("title")
         content = item.get("content")
         if not isinstance(title, str) or not title.strip():
             continue
         if not isinstance(content, str) or not content.strip():
             continue
+        seen_urls.add(normalized_url)
         excerpt = content.strip()[:MAX_EXCERPT_LENGTH]
         sources.append({
             "provider": "Tavily",
