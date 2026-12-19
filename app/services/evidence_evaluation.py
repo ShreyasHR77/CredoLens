@@ -189,9 +189,15 @@ def _validate_result(result, source_lookup, expected_claims):
         )
 
         if (
-            assessment == "supported" and not has_supporting_corroboration
+            assessment == "supported" and (
+                not has_supporting_corroboration
+                or bool(source_ids_by_stance["contradicts"])
+            )
         ) or (
-            assessment == "false" and not has_contradicting_corroboration
+            assessment == "false" and (
+                not has_contradicting_corroboration
+                or bool(source_ids_by_stance["supports"])
+            )
         ) or (
             assessment == "disputed" and not has_both_sides
         ):
