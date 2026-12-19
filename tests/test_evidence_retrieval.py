@@ -131,7 +131,7 @@ def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
     assert results[0]["provider"] == "Tavily"
     assert results[0]["source_type"] == "web_page"
     assert results[0]["url"] == "https://example.org/climate"
-    assert "climate change" in results[0]["excerpt"].lower()
+    assert "climate change" in results[0]["abstract"].lower()
     assert "doi" not in results[0]
 
 
