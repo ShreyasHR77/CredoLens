@@ -106,3 +106,58 @@ def test_discover_endpoint_returns_candidates_without_verdict(client, monkeypatc
 def test_discover_endpoint_rejects_short_text(client):
     response = client.post("/api/v1/analysis/discover", json={"text": "Too short"})
     assert response.status_code == 400
+
+
+
+def test_tavily_results_are_normalized_as_web_page_candidates(monkeypatch):
+    monkeypatch.setattr(
+        evidence_retrieval,
+        "search_web",
+        lambda query, max_results=5: [{
+            "title": "Climate research overview",
+            "url": "https://example.org/climate",
+            "content": "Research describes global climate change and rising temperatures.",
+            "score": 0.91,
+            "provider": "Tavily",
+        }],
+    )
+
+    results = evidence_retrieval._search_tavily(
+        "Global climate change is causing temperatures to rise over time."
+    )
+
+    assert len(results) == 1
+    assert results[0]["provider"] == "Tavily"
+    assert results[0]["source_type"] == "web_page"
+    assert results[0]["url"] == "https://example.org/climate"
+    assert "climate change" in results[0]["abstract"].lower()
+    assert results[0]["doi"] is None
+
+
+def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
+    monkeypatch.setattr(evidence_retrieval, "_search_crossref", lambda claim: [])
+    monkeypatch.setattr(evidence_retrieval, "_search_openalex", lambda claim: [])
+    monkeypatch.setattr(
+        evidence_retrieval,
+        "_search_tavily",
+        lambda claim: [{
+            "provider": "Tavily",
+            "title": "Global climate change and rising temperatures",
+            "url": "https://example.org/climate",
+            "source_type": "web_page",
+            "abstract": "Global climate change is associated with rising temperatures.",
+        }],
+    )
+
+    with app.app_context():
+        sources, errors = evidence_retrieval.discover_for_claim(
+            "Global climate change is causing temperatures to rise over time."
+        )
+
+    assert errors == []
+    assert len(sources) == 1
+    assert sources[0]["provider"] == "Tavily"
+    assert sources[0]["relevance_status"] == "potentially_relevant"
+    assert sources[0]["source_type"] == "web_page"
+    assert "abstract_excerpt" in sources[0]
+    assert "abstract" not in sources[0]
