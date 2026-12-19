@@ -161,3 +161,25 @@ def test_discover_for_claim_includes_tavily_candidates(app, monkeypatch):
     assert sources[0]["source_type"] == "web_page"
     assert "abstract_excerpt" in sources[0]
     assert "abstract" not in sources[0]
+
+def test_discover_evidence_reports_all_three_providers_unavailable(app, monkeypatch):
+    import requests
+
+    def fail_search(claim):
+        raise requests.ConnectionError("provider unavailable")
+
+    monkeypatch.setattr(evidence_retrieval, "_search_crossref", fail_search)
+    monkeypatch.setattr(evidence_retrieval, "_search_openalex", fail_search)
+    monkeypatch.setattr(evidence_retrieval, "_search_tavily", fail_search)
+
+    with app.app_context():
+        result = evidence_retrieval.discover_evidence(
+            "The Earth revolves around the Sun and completes one orbit each year."
+        )
+
+    assert result["sources_found"] == 0
+    assert result["discovery_status"] == "providers_unavailable"
+    assert set(result["providers_unavailable"]) == {
+        "_search_crossref", "_search_openalex", "_search_tavily"
+    }
+    assert "No conclusion can be drawn" in result["message"]
