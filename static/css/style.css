@@ -406,3 +406,21 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
   .report-claim, .source-item, .report-caveat { break-inside: avoid; }
   a { color: #8b3828 !important; text-decoration: underline !important; }
 }
+
+
+/* Source-record transparency in evidence reports */
+.source-assessment {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #f3f0e8;
+  border-left: 2px solid var(--accent);
+  color: #62625b;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.source-assessment p { margin: 4px 0; }
+.source-assessment strong { display: block; margin-top: 7px; color: #34342f; }
+.source-assessment ul { margin: 5px 0 0; padding-left: 19px; }
+.source-assessment li { margin: 3px 0; }
+.source-assessment-limitations,
+.source-missing-fields { font-size: 11px !important; color: var(--muted) !important; }
