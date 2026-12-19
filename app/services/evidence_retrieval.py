@@ -182,6 +182,13 @@ def _search_tavily(claim):
     results, status = search_web_for_claim(claim)
     if status == "not_configured":
         return [], status
+    for result in results:
+        result["source_type"] = "web_page"
+        result["year"] = None
+        result["doi"] = None
+        result["publication"] = None
+        result["publisher"] = None
+        result["abstract"] = result.pop("excerpt", "")
     return results, status
 
 
