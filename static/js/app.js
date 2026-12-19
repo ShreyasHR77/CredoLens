@@ -298,7 +298,7 @@ function renderCredibilityReport(report) {
   addReportText(reportPanel, "h3", "report-verdict", report.verdict || "Not enough evidence");
   addReportText(reportPanel, "p", "report-summary", report.summary || report.message || "No conclusive finding was available.");
   addReportText(reportPanel, "p", "report-meta",
-    "Scholarly records found: " + (report.sources_found ?? 0) +
+    "Sources discovered: " + (report.sources_found ?? 0) +
     " · Relevant candidates: " + (report.relevant_sources_found ?? 0) +
     " · Sources cited: " + (report.sources_verified ?? 0));
 
@@ -339,11 +339,27 @@ function renderCredibilityReport(report) {
             }
             if (warnings.length) {
               addReportText(quality, "strong", "", "Metadata to review");
+              const warningLabels = {
+                source_title_not_available: "Source title is missing from the record.",
+                search_provider_not_identified: "Search provider is not identified.",
+                author_not_identified_in_search_record: "Author is not identified in the search record.",
+                publication_date_not_available_in_search_record: "Publication date is not available in the search record.",
+                source_excerpt_not_available: "No source excerpt is available.",
+                source_url_not_available: "No source URL is available.",
+                doi_not_available_in_search_record: "DOI is not available in the scholarly record.",
+                publication_venue_not_available_in_search_record: "Publication venue is not available in the scholarly record.",
+                domain_not_available_for_review: "The domain could not be checked.",
+                source_url_uses_unencrypted_http: "The source uses an unencrypted HTTP address."
+              };
               const warningList = document.createElement("ul");
               warnings.forEach((warning) => {
-                addReportText(warningList, "li", "", warning.replaceAll("_", " "));
+                addReportText(warningList, "li", "", warningLabels[warning] || warning.replaceAll("_", " "));
               });
               quality.appendChild(warningList);
+            }
+            if (assessment.metadata_fields_missing?.length) {
+              addReportText(quality, "p", "source-missing-fields",
+                "Missing record fields: " + assessment.metadata_fields_missing.join(", ").replaceAll("_", " "));
             }
             if (assessment.domain_indicator) {
               addReportText(quality, "p", "source-domain-indicator",
