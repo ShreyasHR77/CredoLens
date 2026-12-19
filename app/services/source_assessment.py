@@ -17,9 +17,9 @@ def _domain_indicator(url):
     if not hostname:
         return {"domain": None, "domain_indicator": "domain_unavailable"}
 
-    if hostname.endswith(".gov") or ".gov." in hostname:
+    if hostname.endswith(".gov") or __import__("re").search(r"\\.gov\\.[a-z]{2}$", hostname):
         indicator = "government_domain_suffix"
-    elif hostname.endswith(".edu") or ".edu." in hostname:
+    elif hostname.endswith(".edu") or __import__("re").search(r"\\.edu\\.[a-z]{2}$", hostname):
         indicator = "education_domain_suffix"
     elif hostname.endswith(".ac.uk") or hostname.endswith(".edu.au"):
         indicator = "academic_domain_suffix"
