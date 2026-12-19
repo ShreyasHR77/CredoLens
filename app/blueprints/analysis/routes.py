@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import limiter
-from app.services.evidence_retrieval import discover_evidence
+from app.services.evidence_retrieval import discover_evidence, extract_claims
 from app.services.web_evidence_retrieval import discover_web_evidence
 from app.services.evidence_comparison import build_comparison_dossier
 from app.services.evidence_evaluation import EvaluationError, evaluate_discovery
