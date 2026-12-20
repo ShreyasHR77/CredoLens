@@ -456,3 +456,59 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 @media(max-width:420px){
   .auth-utility{flex-direction:column;align-items:center;gap:7px}
 }
+
+
+/* Evidence report alignment: keep narrative content consistently left-aligned */
+.results-empty {
+  text-align: left;
+}
+.results-empty > .results-kicker,
+.results-empty > .report-verdict,
+.results-empty > .report-summary,
+.results-empty > .report-meta,
+.results-empty > .report-section-title,
+.results-empty > .prepared-source-meta {
+  text-align: left;
+}
+.report-claim,
+.report-claim h4,
+.report-claim > p,
+.report-claim .claim-assessment,
+.results-empty .source-item,
+.results-empty .source-item strong,
+.results-empty .source-item p,
+.results-empty .source-item blockquote,
+.results-empty .source-item a,
+.results-empty .source-assessment,
+.results-empty .source-assessment strong,
+.results-empty .source-assessment p,
+.results-empty .source-assessment ul,
+.results-empty .source-assessment li,
+.results-empty > ul,
+.results-empty > ul li,
+.results-empty .report-caveat {
+  text-align: left;
+}
+.report-claim > p,
+.results-empty .source-item p {
+  max-width: none;
+}
+.results-empty .source-assessment ul {
+  padding-left: 22px;
+  margin-left: 0;
+}
+.results-empty .source-item {
+  box-sizing: border-box;
+}
+@media (max-width: 650px) {
+  .results-empty {
+    padding: 24px 16px;
+  }
+  .report-claim h4 {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .results-empty .source-item {
+    padding: 15px;
+  }
+}
