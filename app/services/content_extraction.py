@@ -174,10 +174,10 @@ def extract_article(url):
         )
     )
     boilerplate = re.compile(
-        r"\b(?:log\\s*in|log\\s*out|sign\\s*in|sign\\s*out|subscribe|subscription|"
+        r"\b(?:log\s*in|log\s*out|sign\s*in|sign\s*out|subscribe|subscription|"
         r"newsletter|cookie preferences|manage cookies|read later|bookmarks|"
         r"customer support|help with your subscription|advertisement|"
-        r"you don't have any active subscription|related stories|most read)\\b",
+        r"you don't have any active subscription|related stories|most read)\b",
         re.IGNORECASE,
     )
     if structured_body:
