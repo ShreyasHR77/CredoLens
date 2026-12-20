@@ -34,11 +34,15 @@ function showAuth(mode) {
   otpSendButton.textContent = registering ? "Resend verification code" : "Email me a sign-in code";
   otpVerifyButton.textContent = registering ? "Verify email and continue" : "Verify code";
   document.getElementById("password-login-fields").classList.remove("hidden");
+  document.getElementById("forgot-password-open").classList.toggle("hidden", registering);
   document.getElementById("auth-password").required = true;
   document.getElementById("auth-password").autocomplete = registering ? "new-password" : "current-password";
   authSwitch.innerHTML = registering ? "Already have an account? <button type='button' id='switch-auth'>Log in</button>" : "New to CredoLens? <button type='button' id='switch-auth'>Create an account</button>";
   document.getElementById("switch-auth").addEventListener("click", () => showAuth(registering ? "login" : "register"));
   authMessage.textContent = "";
+  document.getElementById("forgot-password-panel").classList.add("hidden");
+  authForm.classList.remove("hidden");
+  authSwitch.classList.remove("hidden");
   authForm.reset();
   otpPanel.classList.add("hidden");
   document.getElementById("otp-code").value = "";
@@ -48,6 +52,41 @@ const otpSendButton = document.getElementById("otp-send-button");
 const otpVerifyButton = document.getElementById("otp-verify-button");
 const otpResendButton = document.getElementById("otp-resend-button");
 const otpPanel = document.getElementById("otp-verify-panel");
+
+function showForgotPassword() {
+  document.getElementById("auth-title").textContent = "Reset your password.";
+  document.getElementById("auth-description").textContent = "Enter your account email and we will send reset instructions if an account matches.";
+  document.getElementById("google-signin-wrap").classList.add("hidden");
+  document.getElementById("auth-divider").classList.add("hidden");
+  authForm.classList.add("hidden");
+  document.getElementById("email-otp-controls").classList.add("hidden");
+  authSwitch.classList.add("hidden");
+  document.getElementById("forgot-password-panel").classList.remove("hidden");
+  document.getElementById("forgot-email").value = document.getElementById("auth-email").value;
+  authMessage.textContent = "";
+  document.getElementById("forgot-email").focus();
+}
+document.getElementById("forgot-password-open").addEventListener("click", showForgotPassword);
+document.getElementById("forgot-password-back").addEventListener("click", () => showAuth("login"));
+document.getElementById("forgot-password-submit").addEventListener("click", async () => {
+  const email = document.getElementById("forgot-email").value.trim();
+  if (!email) { authMessage.textContent = "Enter your email address first."; return; }
+  const button = document.getElementById("forgot-password-submit");
+  button.disabled = true;
+  authMessage.textContent = "Sending reset instructions…";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/forgot-password", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not request a password reset.");
+    authMessage.textContent = data.message || "If an active account matches, reset instructions will be sent.";
+  } catch (error) { authMessage.textContent = error.message; }
+  finally { button.disabled = false; }
+});
 
 async function requestEmailOtp() {
   const email = document.getElementById("auth-email").value.trim();
@@ -287,7 +326,7 @@ function addReportText(parent, tag, className, value) {
   return element;
 }
 
-function renderCredibilityReport(report) {
+function renderCredibilityReport(report, preparedSource = {}) {
   const resultsView = document.getElementById("results-view");
   const reportPanel = resultsView.querySelector(".results-empty");
   reportPanel.replaceChildren();
@@ -295,6 +334,14 @@ function renderCredibilityReport(report) {
     "Evidence review completed. Open the original sources before relying on a finding.";
 
   addReportText(reportPanel, "p", "results-kicker", "CREDOLENS FINDING");
+  if (preparedSource.title || preparedSource.type || preparedSource.doi || preparedSource.page_count) {
+    const sourceMeta = document.createElement("div");
+    sourceMeta.className = "prepared-source-meta";
+    const sourceTypeLabels = { pasted_text: "Pasted text", article_url: "Article URL", research_pdf: "Research PDF" };
+    const details = [sourceTypeLabels[preparedSource.type] || preparedSource.type, preparedSource.title, preparedSource.doi ? "DOI: " + preparedSource.doi : "", preparedSource.page_count ? preparedSource.page_count + " PDF pages" : ""];
+    sourceMeta.textContent = details.filter(Boolean).join(" · ");
+    reportPanel.appendChild(sourceMeta);
+  }
   addReportText(reportPanel, "h3", "report-verdict", report.verdict || "Not enough evidence");
   addReportText(reportPanel, "p", "report-summary", report.summary || report.message || "No conclusive finding was available.");
   addReportText(reportPanel, "p", "report-meta",
@@ -392,6 +439,7 @@ function renderCredibilityReport(report) {
 
 async function submitForCredibilityCheck(activeTab) {
   let preparedText = claimText.value.trim();
+  let preparedSource = { type: "pasted_text", title: "Pasted text" };
   if (activeTab !== "text") {
     await getCsrf();
     let preparedResponse;
@@ -414,6 +462,7 @@ async function submitForCredibilityCheck(activeTab) {
     const prepared = await preparedResponse.json();
     if (!preparedResponse.ok) throw new Error(prepared.error || "Could not prepare this content.");
     preparedText = prepared.source?.text || "";
+    preparedSource = prepared.source || { type: activeTab === "url" ? "article_url" : "research_pdf" };
   }
 
   await getCsrf();
@@ -424,7 +473,7 @@ async function submitForCredibilityCheck(activeTab) {
   });
   const report = await response.json();
   if (!response.ok) throw new Error(report.error || "Credibility checking could not be completed.");
-  renderCredibilityReport(report);
+  renderCredibilityReport(report, preparedSource);
 }
 
 checkButton.addEventListener("click", async () => {
@@ -475,12 +524,14 @@ checkButton.addEventListener("click", async () => {
 });
 document.getElementById("new-check-button").addEventListener("click", () => {
   document.getElementById("results-view").classList.add("hidden");
+  checkerNotice.textContent = "Ready for another check. Choose a content type and submit when you are ready.";
   document.getElementById("checker").scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("year").textContent = new Date().getFullYear();
 document.getElementById("menu-toggle").addEventListener("click", (event) => {
   const open = document.querySelector(".main-nav").classList.toggle("open");
   event.currentTarget.setAttribute("aria-expanded", String(open));
+  event.currentTarget.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
 });
 refreshAccount();
 
