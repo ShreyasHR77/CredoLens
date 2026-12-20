@@ -87,6 +87,16 @@ def extract_claims(text, limit=MAX_CLAIMS):
         candidate = part.strip(" \t\r\n•-")
         if len(candidate) < 35:
             continue
+        # Publisher chrome and subscription UI are not factual article claims.
+        if re.search(
+            r"\b(?:log\s*in|log\s*out|sign\s*in|sign\s*out|subscribe|subscription|"
+            r"newsletter|cookie preferences|manage cookies|read later|bookmarks|"
+            r"customer support|help with your subscription|advertisement|"
+            r"active subscription|account settings|manage subscriptions)\b",
+            candidate,
+            flags=re.IGNORECASE,
+        ):
+            continue
         # Discard generic commentary that describes the text rather than
         # making a checkable statement about the world.
         if re.match(
