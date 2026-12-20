@@ -69,8 +69,13 @@ function showForgotPassword() {
 document.getElementById("forgot-password-open").addEventListener("click", showForgotPassword);
 document.getElementById("forgot-password-back").addEventListener("click", () => showAuth("login"));
 document.getElementById("forgot-password-submit").addEventListener("click", async () => {
-  const email = document.getElementById("forgot-email").value.trim();
-  if (!email) { authMessage.textContent = "Enter your email address first."; return; }
+  const forgotEmail = document.getElementById("forgot-email");
+  const email = forgotEmail.value.trim();
+  if (!email || !forgotEmail.validity.valid) {
+    authMessage.textContent = "Enter a valid email address first.";
+    forgotEmail.focus();
+    return;
+  }
   const button = document.getElementById("forgot-password-submit");
   button.disabled = true;
   authMessage.textContent = "Sending reset instructions…";
@@ -112,6 +117,16 @@ otpResendButton.addEventListener("click", requestEmailOtp);
 otpVerifyButton.addEventListener("click", async () => {
   const email = document.getElementById("auth-email").value.trim();
   const code = document.getElementById("otp-code").value.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    authMessage.textContent = "Enter a valid email address first.";
+    document.getElementById("auth-email").focus();
+    return;
+  }
+  if (!/^\d{6}$/.test(code)) {
+    authMessage.textContent = "Enter the six-digit code from your email.";
+    document.getElementById("otp-code").focus();
+    return;
+  }
   otpVerifyButton.disabled = true;
   try {
     await getCsrf();
@@ -218,6 +233,9 @@ async function refreshAccount() {
     }
   } catch (_) {
     accountLabel.textContent = "Account status unavailable";
+    loginOpen.classList.remove("hidden");
+    registerOpen.classList.remove("hidden");
+    logoutButton.classList.add("hidden");
   }
 }
 logoutButton.addEventListener("click", async () => {
@@ -425,6 +443,11 @@ function renderCredibilityReport(report, preparedSource = {}) {
     });
   }
 
+  if (!Array.isArray(report.claims) || !report.claims.length) {
+    addReportText(reportPanel, "p", "report-no-claims",
+      "No individual checkable claims were returned for this submission. Review the source records and limitations below.");
+  }
+
   if (Array.isArray(report.limitations) && report.limitations.length) {
     addReportText(reportPanel, "h4", "report-section-title", "Limitations");
     const list = document.createElement("ul");
@@ -528,11 +551,19 @@ document.getElementById("new-check-button").addEventListener("click", () => {
   document.getElementById("checker").scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("year").textContent = new Date().getFullYear();
-document.getElementById("menu-toggle").addEventListener("click", (event) => {
-  const open = document.querySelector(".main-nav").classList.toggle("open");
-  event.currentTarget.setAttribute("aria-expanded", String(open));
-  event.currentTarget.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+const menuToggle = document.getElementById("menu-toggle");
+const mainNav = document.querySelector(".main-nav");
+function closeMobileNav() {
+  mainNav.classList.remove("open");
+  menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.setAttribute("aria-label", "Open navigation");
+}
+menuToggle.addEventListener("click", () => {
+  const open = mainNav.classList.toggle("open");
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
 });
+mainNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMobileNav));
 refreshAccount();
 
 // Add a PDF download action to each completed report. The browser's print
