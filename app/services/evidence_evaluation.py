@@ -174,7 +174,7 @@ def _validate_result(result, source_lookup, expected_claims):
         # normalized titles (common with syndicated copies), then canonical URL.
         def distinct_source_key(item):
             source = item["source"]
-            doi = re.sub(r"^https?://(?:dx\\.)?doi\\.org/", "", (source.get("doi") or "").strip().casefold())
+            doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", (source.get("doi") or "").strip().casefold())
             if doi:
                 return "doi:" + doi.rstrip("/")
             title = re.sub(r"[^a-z0-9]+", " ", (source.get("title") or "").casefold()).strip()
@@ -190,7 +190,7 @@ def _validate_result(result, source_lookup, expected_claims):
             }
             for stance in ("supports", "contradicts")
         }
-        all_source_keys = {independent_source_key(item) for item in verified_evidence}
+        all_source_keys = {distinct_source_key(item) for item in verified_evidence}
         has_multiple_sources = len(all_source_keys) >= 2
         has_distinct_supporting_records = (
             has_multiple_sources and len(source_ids_by_stance["supports"]) >= 2
@@ -206,12 +206,12 @@ def _validate_result(result, source_lookup, expected_claims):
 
         if (
             assessment == "supported" and (
-                not has_supporting_corroboration
+                not has_distinct_supporting_records
                 or bool(source_ids_by_stance["contradicts"])
             )
         ) or (
             assessment == "false" and (
-                not has_contradicting_corroboration
+                not has_distinct_contradicting_records
                 or bool(source_ids_by_stance["supports"])
             )
         ) or (
