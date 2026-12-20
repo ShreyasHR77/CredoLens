@@ -102,4 +102,4 @@ Auth tokens are cryptographically random, single-use, time-limited, and stored o
 - Set `SESSION_COOKIE_SECURE=true` behind HTTPS in production.
 - Configure exact trusted origins in `ALLOWED_ORIGINS`; do not use wildcard origins with credentials.
 - The default rate limiter uses in-memory storage for development. Use Redis-backed storage before running multiple production instances.
-- Phase 2 does not yet include report checking, the website UI, browser extension, or production deployment.
+- The responsive website UI is served from `templates/index.html`, `static/css/style.css`, and `static/js/app.js`. The current interface includes account access and recovery, text/URL/PDF input, evidence-review results, and a print-to-PDF report action. Browser extension work and production deployment remain separate future tasks.

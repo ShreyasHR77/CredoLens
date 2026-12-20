@@ -97,13 +97,45 @@ def extract_article(url):
             response.close()
 
     soup = BeautifulSoup(html, "html.parser")
-    for element in soup(["script", "style", "noscript", "svg", "nav", "footer", "header", "form"]):
+    for element in soup(["script", "style", "noscript", "svg", "nav", "footer", "header", "form", "button"]):
         element.decompose()
-    for element in soup.select("aside, .advertisement, .ads, [aria-hidden='true']"):
+    for element in soup.select(
+        "aside, .advertisement, .ads, .ad, [aria-hidden='true'], "
+        "[class*='subscribe'], [id*='subscribe'], [class*='paywall'], "
+        "[class*='related'], [class*='recommend'], [class*='newsletter'], "
+        "[class*='breadcrumb'], [class*='social'], [class*='share'], "
+        "[class*='comment'], [class*='login'], [class*='account'], "
+        "[class*='footer'], [class*='navigation']"
+    ):
         element.decompose()
-    title = soup.title.get_text(" ", strip=True) if soup.title else ""
+
+    title_tag = soup.find("h1") or (soup.title if soup.title else None)
+    title = title_tag.get_text(" ", strip=True) if title_tag else ""
     main = soup.find("article") or soup.find("main") or soup.body or soup
-    text = re.sub(r"\n{3,}", "\n\n", main.get_text("\n", strip=True))
+    boilerplate = re.compile(
+        r"\b(?:log\s*in|log\s*out|sign\s*in|sign\s*out|subscribe|subscription|"
+        r"newsletter|cookie preferences|manage cookies|read later|bookmarks|"
+        r"customer support|help with your subscription|advertisement|"
+        r"you don't have any active subscription)\b",
+        re.IGNORECASE,
+    )
+    blocks = []
+    for element in main.find_all(["p", "h1", "h2", "h3", "blockquote"], recursive=True):
+        value = re.sub(r"\s+", " ", element.get_text(" ", strip=True)).strip()
+        if len(value) < 35 or boilerplate.search(value):
+            continue
+        if title and value.casefold() == title.casefold():
+            continue
+        blocks.append(value)
+    text = "\n\n".join(dict.fromkeys(blocks))
+    if len(text) < 100:
+        raw_lines = main.get_text("\n", strip=True).splitlines()
+        lines = []
+        for line in raw_lines:
+            value = re.sub(r"\s+", " ", line).strip()
+            if len(value) >= 35 and not boilerplate.search(value):
+                lines.append(value)
+        text = "\n\n".join(dict.fromkeys(lines))
     text = text[:MAX_EXTRACTED_CHARS].strip()
     if len(text) < 100:
         raise ContentExtractionError("Not enough readable article text was found on that page.")
