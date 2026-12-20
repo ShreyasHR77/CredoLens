@@ -199,9 +199,8 @@ def _validate_result(result, source_lookup, expected_claims):
             has_multiple_sources and len(source_ids_by_stance["contradicts"]) >= 2
         )
         has_both_sides = (
-            bool(source_ids_by_stance["supports"])
-            and bool(source_ids_by_stance["contradicts"])
-            and has_multiple_sources
+            bool(source_ids_by_stance["supports"] - source_ids_by_stance["contradicts"])
+            and bool(source_ids_by_stance["contradicts"] - source_ids_by_stance["supports"])
         )
 
         if (
