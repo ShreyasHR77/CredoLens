@@ -583,3 +583,36 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
     font-size: 15px;
   }
 }
+
+
+/* Compact, predictable report pagination when saving as PDF */
+@media print {
+  @page { size: A4; margin: 14mm 15mm; }
+  html, body { background: #fff !important; }
+  #results-view { width: 100% !important; max-width: none !important; }
+  #results-view .results-heading { margin: 0 0 12px !important; }
+  #results-view .results-heading h2 { font-size: 25pt !important; }
+  #results-view .results-empty {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    overflow: visible !important;
+  }
+  #results-view .report-section-title { margin-top: 18px !important; padding-top: 12px !important; }
+  #results-view .report-claim {
+    padding: 12px 0 14px !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+  #results-view .source-item {
+    padding: 12px 14px !important;
+    margin-top: 9px !important;
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
+  #results-view .source-assessment { padding: 8px 10px !important; }
+  #results-view .report-caveat { margin-top: 14px !important; padding: 10px 13px !important; }
+  #results-view p, #results-view li { orphans: 3; widows: 3; }
+}
