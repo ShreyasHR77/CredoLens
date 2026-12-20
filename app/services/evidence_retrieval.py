@@ -17,7 +17,7 @@ OPENALEX_URL = "https://api.openalex.org/works"
 REQUEST_TIMEOUT = (4, 10)
 MAX_CLAIMS = 5
 MAX_RESULTS_PER_PROVIDER = 3
-MIN_RELEVANCE_SCORE = 0.18
+MIN_RELEVANCE_SCORE = 0.25
 USER_AGENT = "CredoLens/1.0 (evidence discovery)"
 STOP_WORDS = {
     "about", "after", "also", "among", "because", "been", "being", "between",
