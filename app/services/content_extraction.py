@@ -101,7 +101,7 @@ def extract_article(url):
     # Prefer publisher-provided article metadata; page chrome must never become
     # the article headline or evidence text.
     def clean(value):
-        return re.sub(r"\\s+", " ", str(value or "")).strip()
+        return re.sub(r"\s+", " ", str(value or "")).strip()
 
     metadata_title = ""
     for selector, attribute in (
@@ -174,7 +174,7 @@ def extract_article(url):
         )
     )
     boilerplate = re.compile(
-        r"\\b(?:log\\s*in|log\\s*out|sign\\s*in|sign\\s*out|subscribe|subscription|"
+        r"\b(?:log\\s*in|log\\s*out|sign\\s*in|sign\\s*out|subscribe|subscription|"
         r"newsletter|cookie preferences|manage cookies|read later|bookmarks|"
         r"customer support|help with your subscription|advertisement|"
         r"you don't have any active subscription|related stories|most read)\\b",
@@ -191,7 +191,7 @@ def extract_article(url):
             if title and value.casefold() == title.casefold():
                 continue
             blocks.append(value)
-        text = "\\n\\n".join(dict.fromkeys(blocks))
+        text = "\n\n".join(dict.fromkeys(blocks))
     else:
         raise ContentExtractionError(
             "We couldn't isolate the article body on this page. Try pasting the article text instead."
@@ -206,8 +206,8 @@ def extract_article(url):
     # If the page exposes conflicting headline metadata, fail closed rather
     # than silently analysing a recommendation or a different article.
     if metadata_title and structured_title:
-        normalized_meta = re.sub(r"\\W+", " ", metadata_title.casefold()).strip()
-        normalized_structured = re.sub(r"\\W+", " ", structured_title.casefold()).strip()
+        normalized_meta = re.sub(r"\W+", " ", metadata_title.casefold()).strip()
+        normalized_structured = re.sub(r"\W+", " ", structured_title.casefold()).strip()
         if normalized_meta and normalized_structured and (
             normalized_meta not in normalized_structured
             and normalized_structured not in normalized_meta
