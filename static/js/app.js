@@ -25,7 +25,7 @@ function showAuth(mode) {
   const registering = mode === "register";
   authTitle.textContent = registering ? "Create your account." : "Welcome back.";
   authDescription.textContent = registering ? "Save your reading desk and keep your checks together." : "Sign in to your CredoLens account.";
-  authSubmit.innerHTML = registering ? "Create account <span aria-hidden='true'>ΓåÆ</span>" : "Log in <span aria-hidden='true'>ΓåÆ</span>";
+  authSubmit.innerHTML = registering ? "Create account <span aria-hidden='true'>→</span>" : "Log in <span aria-hidden='true'>→</span>";
   document.getElementById("google-signin-wrap").classList.remove("hidden");
   document.getElementById("auth-divider").classList.remove("hidden");
   document.getElementById("auth-divider").textContent = registering ? "or sign up with email" : "or use your email";
@@ -78,7 +78,7 @@ document.getElementById("forgot-password-submit").addEventListener("click", asyn
   }
   const button = document.getElementById("forgot-password-submit");
   button.disabled = true;
-  authMessage.textContent = "Sending reset instructionsΓÇª";
+  authMessage.textContent = "Sending reset instructions…";
   try {
     await getCsrf();
     const response = await fetch("/api/v1/auth/forgot-password", {
@@ -97,7 +97,7 @@ async function requestEmailOtp() {
   const email = document.getElementById("auth-email").value.trim();
   if (!email) { authMessage.textContent = "Enter your email address first."; return; }
   otpSendButton.disabled = true;
-  authMessage.textContent = authMode === "register" ? "Requesting a verification codeΓÇª" : "Requesting a sign-in codeΓÇª";
+  authMessage.textContent = authMode === "register" ? "Requesting a verification code…" : "Requesting a sign-in code…";
   try {
     await getCsrf();
     const response = await fetch("/api/v1/auth/otp/request", {
@@ -186,7 +186,7 @@ switchButton.addEventListener("click", () => showAuth("register"));
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  authMessage.textContent = "Please waitΓÇª";
+  authMessage.textContent = "Please wait…";
   authSubmit.disabled = true;
   try {
     await getCsrf();
@@ -357,15 +357,15 @@ function renderCredibilityReport(report, preparedSource = {}) {
     sourceMeta.className = "prepared-source-meta";
     const sourceTypeLabels = { pasted_text: "Pasted text", article_url: "Article URL", research_pdf: "Research PDF" };
     const details = [sourceTypeLabels[preparedSource.type] || preparedSource.type, preparedSource.title, preparedSource.doi ? "DOI: " + preparedSource.doi : "", preparedSource.page_count ? preparedSource.page_count + " PDF pages" : ""];
-    sourceMeta.textContent = details.filter(Boolean).join(" ┬╖ ");
+    sourceMeta.textContent = details.filter(Boolean).join("  ·  ");
     reportPanel.appendChild(sourceMeta);
   }
   addReportText(reportPanel, "h3", "report-verdict", report.verdict || "Not enough evidence");
   addReportText(reportPanel, "p", "report-summary", report.summary || report.message || "No conclusive finding was available.");
   addReportText(reportPanel, "p", "report-meta",
     "Sources discovered: " + (report.sources_found ?? 0) +
-    " ┬╖ Relevant candidates: " + (report.relevant_sources_found ?? 0) +
-    " ┬╖ Sources cited: " + (report.sources_verified ?? 0));
+    "  ·  Relevant candidates: " + (report.relevant_sources_found ?? 0) +
+    "  ·  Sources cited: " + (report.sources_verified ?? 0));
 
   if (Array.isArray(report.claims) && report.claims.length) {
     addReportText(reportPanel, "h4", "report-section-title", "Claim-by-claim review");
@@ -380,14 +380,14 @@ function renderCredibilityReport(report, preparedSource = {}) {
         evidence.className = "source-item";
         addReportText(evidence, "strong", "", item.source?.title || "Source record");
         addReportText(evidence, "p", "", "Position: " + (item.stance || "unclear") + ". " + (item.reason || ""));
-        if (item.quote) addReportText(evidence, "blockquote", "", "ΓÇ£" + item.quote + "ΓÇ¥");
+        if (item.quote) addReportText(evidence, "blockquote", "", "“" + item.quote + "”");
         const url = item.source?.url || (item.source?.doi ? "https://doi.org/" + item.source.doi : "");
         if (url && /^https?:\/\//i.test(url)) {
           const link = document.createElement("a");
           link.href = url;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
-          link.textContent = "Open original source Γåù";
+          link.textContent = "Open original source ↗";
           evidence.appendChild(link);
         }
         const assessment = item.source?.source_assessment;
@@ -532,7 +532,7 @@ checkButton.addEventListener("click", async () => {
   }
 
   checkButton.disabled = true;
-  checkButton.textContent = "Checking evidenceΓÇª";
+  checkButton.textContent = "Checking evidence…";
   checkerNotice.textContent = "Preparing your content and reviewing available evidence. This may take a little while.";
   try {
     await submitForCredibilityCheck(activeTab);
@@ -542,7 +542,7 @@ checkButton.addEventListener("click", async () => {
     document.getElementById("results-view").classList.add("hidden");
   } finally {
     checkButton.disabled = false;
-    checkButton.innerHTML = 'Check credibility <span aria-hidden="true">ΓåÆ</span>';
+    checkButton.innerHTML = 'Check credibility <span aria-hidden="true">→</span>';
   }
 });
 document.getElementById("new-check-button").addEventListener("click", () => {
