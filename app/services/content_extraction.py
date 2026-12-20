@@ -97,6 +97,58 @@ def extract_article(url):
             response.close()
 
     soup = BeautifulSoup(html, "html.parser")
+
+    # Prefer publisher-provided article metadata; page chrome must never become
+    # the article headline or evidence text.
+    def clean(value):
+        return re.sub(r"\\s+", " ", str(value or "")).strip()
+
+    metadata_title = ""
+    for selector, attribute in (
+        ('meta[property="og:title"]', "content"),
+        ('meta[name="twitter:title"]', "content"),
+        ('meta[name="title"]', "content"),
+    ):
+        node = soup.select_one(selector)
+        if node and clean(node.get(attribute)):
+            metadata_title = clean(node.get(attribute))
+            break
+
+    structured_articles = []
+    for node in soup.select('script[type="application/ld+json"]'):
+        try:
+            payload = __import__("json").loads(node.string or node.get_text())
+        except (ValueError, TypeError):
+            continue
+        stack = payload if isinstance(payload, list) else [payload]
+        while stack:
+            item = stack.pop()
+            if isinstance(item, dict):
+                graph = item.get("@graph")
+                if isinstance(graph, list):
+                    stack.extend(graph)
+                kind = item.get("@type", [])
+                kinds = {kind} if isinstance(kind, str) else set(kind or [])
+                if kinds & {"NewsArticle", "Article", "Report", "ScholarlyArticle"}:
+                    structured_articles.append(item)
+
+    structured_title = next(
+        (clean(item.get("headline") or item.get("name")) for item in structured_articles
+         if clean(item.get("headline") or item.get("name"))),
+        "",
+    )
+    title = metadata_title or structured_title
+    if not title:
+        title_tag = soup.find("h1")
+        title = clean(title_tag.get_text(" ", strip=True)) if title_tag else ""
+
+    # ArticleBody in JSON-LD is preferable to parsing a page-wide <main>.
+    structured_body = next(
+        (clean(item.get("articleBody")) for item in structured_articles
+         if isinstance(item.get("articleBody"), str) and len(clean(item.get("articleBody"))) >= 100),
+        "",
+    )
+
     for element in soup(["script", "style", "noscript", "svg", "nav", "footer", "header", "form", "button"]):
         element.decompose()
     for element in soup.select(
@@ -105,40 +157,65 @@ def extract_article(url):
         "[class*='related'], [class*='recommend'], [class*='newsletter'], "
         "[class*='breadcrumb'], [class*='social'], [class*='share'], "
         "[class*='comment'], [class*='login'], [class*='account'], "
-        "[class*='footer'], [class*='navigation']"
+        "[class*='footer'], [class*='navigation'], [class*='most-popular'], "
+        "[class*='trending'], [class*='read-more']"
     ):
         element.decompose()
 
-    title_tag = soup.find("h1") or (soup.title if soup.title else None)
-    title = title_tag.get_text(" ", strip=True) if title_tag else ""
-    main = soup.find("article") or soup.find("main") or soup.body or soup
+    # Do not fall back to the whole page or generic <main>: those commonly
+    # contain recommendation modules and unrelated headlines.
+    article = (
+        soup.select_one('[itemprop="articleBody"]')
+        or soup.select_one("article")
+        or soup.select_one(
+            ".article-body, .articleBody, .story-content, .story__content, "
+            ".article-content, .article__content, .articlebodycontent, "
+            "#article-body, #articleBody"
+        )
+    )
     boilerplate = re.compile(
-        r"\b(?:log\s*in|log\s*out|sign\s*in|sign\s*out|subscribe|subscription|"
+        r"\\b(?:log\\s*in|log\\s*out|sign\\s*in|sign\\s*out|subscribe|subscription|"
         r"newsletter|cookie preferences|manage cookies|read later|bookmarks|"
         r"customer support|help with your subscription|advertisement|"
-        r"you don't have any active subscription)\b",
+        r"you don't have any active subscription|related stories|most read)\\b",
         re.IGNORECASE,
     )
-    blocks = []
-    for element in main.find_all(["p", "h1", "h2", "h3", "blockquote"], recursive=True):
-        value = re.sub(r"\s+", " ", element.get_text(" ", strip=True)).strip()
-        if len(value) < 35 or boilerplate.search(value):
-            continue
-        if title and value.casefold() == title.casefold():
-            continue
-        blocks.append(value)
-    text = "\n\n".join(dict.fromkeys(blocks))
-    if len(text) < 100:
-        raw_lines = main.get_text("\n", strip=True).splitlines()
-        lines = []
-        for line in raw_lines:
-            value = re.sub(r"\s+", " ", line).strip()
-            if len(value) >= 35 and not boilerplate.search(value):
-                lines.append(value)
-        text = "\n\n".join(dict.fromkeys(lines))
+    if structured_body:
+        text = structured_body
+    elif article is not None:
+        blocks = []
+        for element in article.find_all(["p", "h2", "h3", "blockquote"], recursive=True):
+            value = clean(element.get_text(" ", strip=True))
+            if len(value) < 35 or boilerplate.search(value):
+                continue
+            if title and value.casefold() == title.casefold():
+                continue
+            blocks.append(value)
+        text = "\\n\\n".join(dict.fromkeys(blocks))
+    else:
+        raise ContentExtractionError(
+            "We couldn't isolate the article body on this page. Try pasting the article text instead."
+        )
+
     text = text[:MAX_EXTRACTED_CHARS].strip()
     if len(text) < 100:
-        raise ContentExtractionError("Not enough readable article text was found on that page.")
+        raise ContentExtractionError(
+            "Not enough readable article text was found. Try pasting the article text instead."
+        )
+
+    # If the page exposes conflicting headline metadata, fail closed rather
+    # than silently analysing a recommendation or a different article.
+    if metadata_title and structured_title:
+        normalized_meta = re.sub(r"\\W+", " ", metadata_title.casefold()).strip()
+        normalized_structured = re.sub(r"\\W+", " ", structured_title.casefold()).strip()
+        if normalized_meta and normalized_structured and (
+            normalized_meta not in normalized_structured
+            and normalized_structured not in normalized_meta
+        ):
+            raise ContentExtractionError(
+                "The page's headline metadata is inconsistent. Paste the article text to continue."
+            )
+
     return {"title": title[:300], "text": text, "source_url": current_url}
 
 
