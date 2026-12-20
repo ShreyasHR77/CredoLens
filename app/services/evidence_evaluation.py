@@ -102,14 +102,32 @@ def _response_text(payload):
     return "".join(chunks)
 
 
+def _is_user_generated_platform(source):
+    """Do not treat social-network posts as corroborating evidence records."""
+    from urllib.parse import urlparse
+
+    host = (urlparse(source.get("url") or "").hostname or "").casefold().rstrip(".")
+    blocked = {
+        "facebook.com", "fb.com", "instagram.com", "threads.net",
+        "tiktok.com", "x.com", "twitter.com", "reddit.com",
+    }
+    return any(host == domain or host.endswith("." + domain) for domain in blocked)
+
+
 def _prepare_evidence(discovery):
     source_lookup = {}
     claim_inputs = []
     for claim_index, item in enumerate(discovery.get("claims", []), start=1):
         sources = []
         candidates = item.get("relevant_sources", item.get("sources", []))
+        # Social-network posts may be discovery leads, but are not used as
+        # corroborating evidence. Filter before applying the per-claim cap.
+        eligible = [
+            source for source in candidates
+            if not _is_user_generated_platform(source)
+        ]
         # Keep the prompt bounded: discovery ranks relevant sources first.
-        for source_index, source in enumerate(candidates[:MAX_SOURCES_PER_CLAIM], start=1):
+        for source_index, source in enumerate(eligible[:MAX_SOURCES_PER_CLAIM], start=1):
             excerpt = " ".join(filter(None, [
                 source.get("title") or "",
                 source.get("abstract_excerpt") or "",
