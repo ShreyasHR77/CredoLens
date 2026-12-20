@@ -87,3 +87,70 @@ def test_article_url_rejects_non_http_scheme():
         assert "Only public http://" in str(exc)
     else:
         raise AssertionError("Non-HTTP URL schemes must be rejected")
+
+
+def test_extract_article_uses_article_container_and_ignores_related_content(monkeypatch):
+    from app.services import content_extraction as extraction
+
+    html = """
+    <html><head><meta property="og:title" content="Correct article headline"></head>
+    <body><header><h1>Site headline</h1></header>
+    <main><article><h1>Correct article headline</h1>
+    <p>This is the actual article body with enough meaningful text to be extracted safely.</p>
+    <p>The article continues with another substantial paragraph about the same reported event.</p>
+    </article><aside><h2>Unrelated recommended story</h2>
+    <p>This unrelated recommendation must never be included in the extracted article text.</p></aside></main>
+    </body></html>
+    """
+
+    class FakeResponse:
+        is_redirect = False
+        encoding = "utf-8"
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+        def raise_for_status(self):
+            return None
+        def iter_content(self, _size):
+            yield html.encode()
+        def close(self):
+            return None
+
+    monkeypatch.setattr(extraction, "_validate_public_url", lambda url: None)
+    monkeypatch.setattr(extraction.requests, "get", lambda *args, **kwargs: FakeResponse())
+
+    result = extraction.extract_article("https://example.com/story")
+    assert result["title"] == "Correct article headline"
+    assert "actual article body" in result["text"]
+    assert "unrelated recommendation" not in result["text"]
+
+
+def test_extract_article_refuses_generic_page_fallback(monkeypatch):
+    from app.services import content_extraction as extraction
+
+    html = """
+    <html><head><title>News site</title></head>
+    <body><main><h2>Recommended story</h2>
+    <p>This is a long recommendation block but it is not the requested article content.</p>
+    <p>Another long recommendation block should not be treated as article text.</p>
+    </main></body></html>
+    """
+
+    class FakeResponse:
+        is_redirect = False
+        encoding = "utf-8"
+        headers = {"Content-Type": "text/html"}
+        def raise_for_status(self):
+            return None
+        def iter_content(self, _size):
+            yield html.encode()
+        def close(self):
+            return None
+
+    monkeypatch.setattr(extraction, "_validate_public_url", lambda url: None)
+    monkeypatch.setattr(extraction.requests, "get", lambda *args, **kwargs: FakeResponse())
+
+    try:
+        extraction.extract_article("https://example.com/story")
+    except ContentExtractionError as exc:
+        assert "isolate the article body" in str(exc)
+    else:
+        raise AssertionError("Generic page content must not be analysed as an article")
