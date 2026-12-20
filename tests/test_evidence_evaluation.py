@@ -374,3 +374,33 @@ def test_same_title_syndicated_records_do_not_count_as_independent_corroboration
     assert result["claims"][0]["assessment"] == "not_enough_evidence"
     assert result["verdict"] == "Not enough evidence"
     assert any("not proof that publishers" in item for item in result["limitations"])
+
+
+def test_social_network_posts_are_not_sent_as_evidence():
+    discovery = {"claims": [{
+        "claim": "A sufficiently long factual claim.",
+        "relevant_sources": [
+            {"title": "Facebook post", "url": "https://www.facebook.com/example",
+             "abstract_excerpt": "The claim is true."},
+            {"title": "Independent news report", "url": "https://news.example/report",
+             "abstract_excerpt": "The report describes the event."},
+        ],
+    }]}
+    claims, lookup = _prepare_evidence(discovery)
+    assert len(claims[0]["sources"]) == 1
+    assert list(lookup.values())[0]["title"] == "Independent news report"
+
+
+def test_social_subdomains_are_excluded_before_source_limit():
+    discovery = {"claims": [{
+        "claim": "A sufficiently long factual claim.",
+        "relevant_sources": [
+            {"title": "Facebook mirror", "url": "https://m.facebook.com/example",
+             "abstract_excerpt": "A post."},
+            {"title": "Independent source", "url": "https://wire.example/story",
+             "abstract_excerpt": "A report."},
+        ],
+    }]}
+    claims, lookup = _prepare_evidence(discovery)
+    assert len(claims[0]["sources"]) == 1
+    assert list(lookup.values())[0]["title"] == "Independent source"
