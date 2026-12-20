@@ -4,6 +4,7 @@ Model judgments are provisional. Every cited source and quotation is checked
 against retrieved records before it can appear in the returned report.
 """
 import json
+import re
 import time
 
 import requests
