@@ -341,6 +341,55 @@ document.getElementById("menu-toggle").addEventListener("click", (event) => {
   const open = document.querySelector(".main-nav").classList.toggle("open");
   event.currentTarget.setAttribute("aria-expanded", String(open));
 });
+// Account recovery actions use the same CSRF-protected API as sign-in.
+document.getElementById("forgot-password").addEventListener("click", async () => {
+  const email = document.getElementById("auth-email").value.trim() ||
+    window.prompt("Enter the email address for your CredoLens account:");
+  if (!email) return;
+  const button = document.getElementById("forgot-password");
+  button.disabled = true;
+  authMessage.textContent = "Requesting password reset…";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/forgot-password", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email: email.trim() })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not request a password reset.");
+    authMessage.textContent = data.message || "If the account matches, reset instructions will be sent.";
+  } catch (error) {
+    authMessage.textContent = error.message || "Password reset request failed.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("resend-verification").addEventListener("click", async () => {
+  const email = document.getElementById("auth-email").value.trim() ||
+    window.prompt("Enter the email address you registered with:");
+  if (!email) return;
+  const button = document.getElementById("resend-verification");
+  button.disabled = true;
+  authMessage.textContent = "Requesting a verification email…";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/resend-verification", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email: email.trim() })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not request verification.");
+    authMessage.textContent = data.message || "If the account needs verification, an email will be sent.";
+  } catch (error) {
+    authMessage.textContent = error.message || "Verification request failed.";
+  } finally {
+    button.disabled = false;
+  }
+});
+
 refreshAccount();
 
 // Add a PDF download action to each completed report. The browser's print
