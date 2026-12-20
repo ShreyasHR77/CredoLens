@@ -161,12 +161,12 @@
     <section class="faq-section" id="faq">
       <div class="section-heading"><div><h2>Common questions.</h2></div></div>
       <div class="faq-list">
-        <details><summary>What is CredoLens?</summary><p>CredoLens helps you check claims in articles and research papers. It shows the evidence and sources behind its findings.</p></details>
-        <details><summary>How does it check a claim?</summary><p>It finds claims that can be checked, looks for reliable sources and compares what those sources say. You can open the links and review them yourself.</p></details>
+        <details><summary>What is CredoLens?</summary><p>CredoLens helps you examine claims in articles and research papers. It shows available evidence, source records and the limits of each finding.</p></details>
+        <details><summary>How does it check a claim?</summary><p>It extracts checkable claims, searches scholarly indexes and the general web, and compares the available evidence. You can open the source links and review them yourself; search results are not proof on their own.</p></details>
         <details><summary>Can it tell if a news story is fake?</summary><p>It can help check the facts in a story. It cannot promise that every claim can be proved. When there is not enough reliable information, it should say so.</p></details>
         <details><summary>Where does the evidence come from?</summary><p>Checks may use original research, official records, trusted reference sources and independent reporting. The report will show links to the sources it uses.</p></details>
         <details><summary>What does “Not enough evidence” mean?</summary><p>It means the available sources do not give a clear answer. It does not mean the claim is true or false.</p></details>
-        <details><summary>Can I check a research paper?</summary><p>CredoLens is being built to check paper details such as its DOI, publication information and available retraction records.</p></details>
+        <details><summary>Can I check a research paper?</summary><p>CredoLens can extract text from text-based PDFs and check DOI, publication and available retraction registry records. Scanned PDFs need OCR, which is not currently connected.</p></details>
         <details><summary>Is my content checked as soon as I add it?</summary><p>No. Your content is sent only after you choose to check it.</p></details>
       </div>
     </section>
@@ -186,7 +186,14 @@
       <label class="field-label" for="auth-email">EMAIL ADDRESS</label><input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
       <div id="password-login-fields"><label class="field-label" for="auth-password">PASSWORD</label><input id="auth-password" type="password" minlength="12" maxlength="128" required autocomplete="current-password" placeholder="At least 12 characters"></div>
       <button class="button button-dark dialog-submit" id="auth-submit" type="submit">Log in <span aria-hidden="true">→</span></button>
+      <button class="text-link auth-forgot-link" id="forgot-password-open" type="button">Forgot password?</button>
     </form>
+    <div id="forgot-password-panel" class="hidden">
+      <label class="field-label" for="forgot-email">EMAIL ADDRESS</label>
+      <input id="forgot-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <button class="button button-dark dialog-submit" id="forgot-password-submit" type="button">Send reset instructions</button>
+      <button class="button button-quiet dialog-submit" id="forgot-password-back" type="button">Back to log in</button>
+    </div>
     <div id="email-otp-controls">
       <button class="button button-quiet dialog-submit" id="otp-send-button" type="button">Email me a sign-in code</button>
       <div id="otp-verify-panel" class="hidden">
