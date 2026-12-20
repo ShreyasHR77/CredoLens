@@ -7,6 +7,7 @@ Flask-Cors>=5,<7
 python-dotenv>=1.0,<2
 PyMySQL>=1.1,<2
 requests>=2.32,<3
+google-auth>=2.40,<3
 email-validator>=2.2,<3
 gunicorn>=23,<24
 pytest>=8.3,<10

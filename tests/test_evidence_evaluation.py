@@ -29,6 +29,44 @@ def test_prepare_evidence_assigns_stable_ids_and_uses_only_available_excerpts():
     assert list(lookup) == ["c1s1"]
 
 
+def test_source_assessment_survives_evidence_preparation_and_validation():
+    assessment = {
+        "metadata_completeness": "sparse_record_details",
+        "review_warnings": ["author_not_identified_in_search_record"],
+        "domain_indicator": "other_or_unclassified_domain",
+        "limitations": "Metadata does not establish accuracy.",
+    }
+    discovery = {"claims": [{
+        "claim": "A sufficiently long factual claim.",
+        "relevant_sources": [{
+            "title": "A source",
+            "abstract_excerpt": "An exact excerpt from the source.",
+            "url": "https://example.org/source",
+            "provider": "Tavily",
+            "source_assessment": assessment,
+        }],
+    }]}
+    claims, lookup = _prepare_evidence(discovery)
+    result = _validate_result({
+        "verdict": "Not enough evidence",
+        "summary": "More review is needed.",
+        "claims": [{
+            "claim": claims[0]["claim"],
+            "assessment": "not_enough_evidence",
+            "explanation": "The excerpt is not conclusive.",
+            "evidence": [{
+                "source_id": "c1s1",
+                "stance": "unclear",
+                "quote": "An exact excerpt from the source.",
+                "reason": "Context is limited.",
+            }],
+        }],
+        "limitations": [],
+    }, lookup, claims)
+    source = result["claims"][0]["evidence"][0]["source"]
+    assert source["source_assessment"] == assessment
+
+
 def test_unverified_quote_is_removed_and_verdict_fails_closed():
     discovery = {
         "claims": [{
@@ -140,3 +178,199 @@ def test_evaluate_endpoint_requires_gemini_configuration(client, app, monkeypatc
     )
     assert response.status_code == 503
     assert "GEMINI_API_KEY" in response.get_json()["error"]
+
+def test_claim_without_verified_evidence_is_marked_not_enough_evidence():
+    claims = [{"claim": "A sufficiently long factual claim.", "sources": []}]
+    result = _validate_result({
+        "verdict": "Not enough evidence",
+        "summary": "No verified evidence.",
+        "claims": [{
+            "claim": claims[0]["claim"],
+            "assessment": "supported",
+            "explanation": "The model says it is supported.",
+            "evidence": [{
+                "source_id": "missing",
+                "stance": "supports",
+                "quote": "A quote that cannot be verified.",
+                "reason": "Reason",
+            }],
+        }],
+        "limitations": [],
+    }, {}, claims)
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["claims"][0]["evidence"] == []
+
+
+
+def test_directional_claim_requires_two_distinct_supporting_sources():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Source two", "url": "https://two.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "Claim supported.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both sources support the claim.",
+            "evidence": [{
+                "source_id": "c1s1", "stance": "supports",
+                "quote": "Evidence one.", "reason": "Direct support.",
+            }],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["verdict"] == "Not enough evidence"
+
+
+def test_directional_claim_is_retained_with_two_distinct_supporting_sources():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Source two", "url": "https://two.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "Claim supported.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both sources support the claim.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports",
+                 "quote": "Evidence one.", "reason": "Direct support."},
+                {"source_id": "c1s2", "stance": "supports",
+                 "quote": "Evidence two.", "reason": "Independent corroboration."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "supported"
+    assert len(result["claims"][0]["evidence"]) == 2
+
+
+def test_invalid_evidence_stance_is_discarded():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "Claim supported.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "The source supports the claim.",
+            "evidence": [{
+                "source_id": "c1s1", "stance": "made_up",
+                "quote": "Evidence one.", "reason": "Direct support.",
+            }],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["evidence"] == []
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+
+
+def test_overall_verdict_is_derived_from_claim_assessments_not_model_label():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Source one", "url": "https://one.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Source two", "url": "https://two.example", "doi": None,
+                 "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "False",
+        "summary": "The model-level label conflicts with the claim assessment.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both sources support the claim.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports", "quote": "Evidence one.", "reason": "Direct."},
+                {"source_id": "c1s2", "stance": "supports", "quote": "Evidence two.", "reason": "Direct."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["verdict"] == "Supported"
+
+
+def test_same_doi_records_do_not_count_as_independent_corroboration():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Index copy one", "url": "https://one.example", "doi": "10.1234/same",
+                 "provider": "Crossref", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Index copy two", "url": "https://two.example", "doi": "10.1234/same",
+                 "provider": "OpenAlex", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "The same paper appears in two indexes.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both records refer to one paper.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports", "quote": "Evidence one.", "reason": "Direct."},
+                {"source_id": "c1s2", "stance": "supports", "quote": "Evidence two.", "reason": "Same paper."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["verdict"] == "Not enough evidence"
+
+
+def test_same_title_syndicated_records_do_not_count_as_independent_corroboration():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Identical syndicated report", "url": "https://publisher-one.example/story",
+                 "doi": None, "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Identical syndicated report", "url": "https://publisher-two.example/story",
+                 "doi": None, "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "The same report appears on two websites.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both pages repeat the same report.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports", "quote": "Evidence one.", "reason": "Direct."},
+                {"source_id": "c1s2", "stance": "supports", "quote": "Evidence two.", "reason": "Syndicated copy."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["verdict"] == "Not enough evidence"
+    assert any("not proof that publishers" in item for item in result["limitations"])

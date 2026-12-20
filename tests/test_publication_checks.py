@@ -54,3 +54,30 @@ def test_check_publications_limits_batch_size():
     import pytest
     with pytest.raises(ValueError):
         publication_checks.check_publications(["10.1000/example"] * 21)
+
+
+
+def test_partial_registry_failure_does_not_claim_clean_retraction_status(monkeypatch):
+    monkeypatch.setattr(
+        publication_checks,
+        "_crossref_record",
+        lambda _doi: {
+            "title": "Research work",
+            "publication": "Journal",
+            "publisher": "Publisher",
+            "year": 2024,
+            "url": "https://doi.org/10.1000/test",
+            "is_retracted": False,
+            "retraction_evidence": None,
+        },
+    )
+
+    def unavailable(_doi):
+        raise publication_checks.requests.Timeout()
+
+    monkeypatch.setattr(publication_checks, "_openalex_record", unavailable)
+    result = publication_checks.check_publication("10.1000/test")
+
+    assert result["record_status"] == "record_found"
+    assert result["retraction_status"] == "not_confirmed"
+    assert result["providers_unavailable"] == ["OpenAlex"]

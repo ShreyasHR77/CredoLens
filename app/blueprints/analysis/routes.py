@@ -1,7 +1,8 @@
 from flask import Blueprint, current_app, jsonify, request
 
 from app.extensions import limiter
-from app.services.evidence_retrieval import discover_evidence
+from app.services.evidence_retrieval import discover_evidence, extract_claims
+from app.services.web_evidence_retrieval import discover_web_evidence
 from app.services.evidence_comparison import build_comparison_dossier
 from app.services.evidence_evaluation import EvaluationError, evaluate_discovery
 from app.services.publication_checks import check_publications, normalize_doi
@@ -59,7 +60,7 @@ def prepare_content():
 @analysis_bp.post("/discover")
 @limiter.limit("3 per minute")
 def discover_sources():
-    """Find scholarly source candidates for claims in already prepared text."""
+    """Find scholarly and general-web source candidates for claims in prepared text."""
     data = request.get_json(silent=True) or {}
     text = data.get("text")
     if not isinstance(text, str) or len(text.strip()) < 20:
@@ -76,9 +77,33 @@ def discover_sources():
             **result,
         }), 200
     except Exception:
-        current_app.logger.exception("Unexpected scholarly evidence discovery error")
+        current_app.logger.exception("Unexpected scholarly and web evidence discovery error")
         return jsonify({"error": "Evidence discovery could not be completed. Please try again."}), 500
 
+
+
+@analysis_bp.post("/web-discover")
+@limiter.limit("3 per minute")
+def discover_web_sources():
+    """Find general web search leads for extracted claims; do not assess truth."""
+    data = request.get_json(silent=True) or {}
+    text = data.get("text")
+    if not isinstance(text, str) or len(text.strip()) < 20:
+        return jsonify({"error": "Provide at least 20 characters of prepared text."}), 400
+    if len(text) > 50_000:
+        return jsonify({"error": "Text must be 50,000 characters or fewer."}), 400
+
+    try:
+        result = discover_web_evidence(text, extract_claims)
+        return jsonify({
+            "analysis_ready": False,
+            "verdict": None,
+            "score": None,
+            **result,
+        }), 200
+    except Exception:
+        current_app.logger.exception("Unexpected web evidence discovery error")
+        return jsonify({"error": "Web evidence discovery could not be completed. Please try again."}), 500
 
 
 @analysis_bp.post("/compare")
@@ -131,7 +156,7 @@ def compare_claim_evidence():
 @analysis_bp.post("/evaluate")
 @limiter.limit("2 per minute")
 def evaluate_claim_evidence():
-    """Run an AI-assisted assessment over retrieved scholarly evidence."""
+    """Run an AI-assisted assessment over retrieved scholarly and general-web evidence candidates."""
     data = request.get_json(silent=True) or {}
     text = data.get("text")
     if not isinstance(text, str) or len(text.strip()) < 20:

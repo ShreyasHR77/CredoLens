@@ -1,4 +1,4 @@
-const dialog = document.getElementById("auth-dialog");
+﻿const dialog = document.getElementById("auth-dialog");
 const authForm = document.getElementById("auth-form");
 const authMessage = document.getElementById("auth-message");
 const authTitle = document.getElementById("auth-title");
@@ -25,21 +25,168 @@ function showAuth(mode) {
   const registering = mode === "register";
   authTitle.textContent = registering ? "Create your account." : "Welcome back.";
   authDescription.textContent = registering ? "Save your reading desk and keep your checks together." : "Sign in to your CredoLens account.";
-  authSubmit.innerHTML = registering ? "Create account <span aria-hidden='true'>→</span>" : "Log in <span aria-hidden='true'>→</span>";
+  authSubmit.innerHTML = registering ? "Create account <span aria-hidden='true'>ΓåÆ</span>" : "Log in <span aria-hidden='true'>ΓåÆ</span>";
+  document.getElementById("google-signin-wrap").classList.remove("hidden");
+  document.getElementById("auth-divider").classList.remove("hidden");
+  document.getElementById("auth-divider").textContent = registering ? "or sign up with email" : "or use your email";
+  document.getElementById("email-otp-controls").classList.remove("hidden");
+  otpSendButton.classList.toggle("hidden", registering);
+  otpSendButton.textContent = registering ? "Resend verification code" : "Email me a sign-in code";
+  otpVerifyButton.textContent = registering ? "Verify email and continue" : "Verify code";
+  document.getElementById("password-login-fields").classList.remove("hidden");
+  document.getElementById("forgot-password-open").classList.toggle("hidden", registering);
+  document.getElementById("auth-password").required = true;
   document.getElementById("auth-password").autocomplete = registering ? "new-password" : "current-password";
   authSwitch.innerHTML = registering ? "Already have an account? <button type='button' id='switch-auth'>Log in</button>" : "New to CredoLens? <button type='button' id='switch-auth'>Create an account</button>";
   document.getElementById("switch-auth").addEventListener("click", () => showAuth(registering ? "login" : "register"));
   authMessage.textContent = "";
+  document.getElementById("forgot-password-panel").classList.add("hidden");
+  authForm.classList.remove("hidden");
+  authSwitch.classList.remove("hidden");
   authForm.reset();
+  otpPanel.classList.add("hidden");
+  document.getElementById("otp-code").value = "";
   if (!dialog.open) dialog.showModal();
 }
+const otpSendButton = document.getElementById("otp-send-button");
+const otpVerifyButton = document.getElementById("otp-verify-button");
+const otpResendButton = document.getElementById("otp-resend-button");
+const otpPanel = document.getElementById("otp-verify-panel");
+
+function showForgotPassword() {
+  document.getElementById("auth-title").textContent = "Reset your password.";
+  document.getElementById("auth-description").textContent = "Enter your account email and we will send reset instructions if an account matches.";
+  document.getElementById("google-signin-wrap").classList.add("hidden");
+  document.getElementById("auth-divider").classList.add("hidden");
+  authForm.classList.add("hidden");
+  document.getElementById("email-otp-controls").classList.add("hidden");
+  authSwitch.classList.add("hidden");
+  document.getElementById("forgot-password-panel").classList.remove("hidden");
+  document.getElementById("forgot-email").value = document.getElementById("auth-email").value;
+  authMessage.textContent = "";
+  document.getElementById("forgot-email").focus();
+}
+document.getElementById("forgot-password-open").addEventListener("click", showForgotPassword);
+document.getElementById("forgot-password-back").addEventListener("click", () => showAuth("login"));
+document.getElementById("forgot-password-submit").addEventListener("click", async () => {
+  const forgotEmail = document.getElementById("forgot-email");
+  const email = forgotEmail.value.trim();
+  if (!email || !forgotEmail.validity.valid) {
+    authMessage.textContent = "Enter a valid email address first.";
+    forgotEmail.focus();
+    return;
+  }
+  const button = document.getElementById("forgot-password-submit");
+  button.disabled = true;
+  authMessage.textContent = "Sending reset instructionsΓÇª";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/forgot-password", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not request a password reset.");
+    authMessage.textContent = data.message || "If an active account matches, reset instructions will be sent.";
+  } catch (error) { authMessage.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
+async function requestEmailOtp() {
+  const email = document.getElementById("auth-email").value.trim();
+  if (!email) { authMessage.textContent = "Enter your email address first."; return; }
+  otpSendButton.disabled = true;
+  authMessage.textContent = authMode === "register" ? "Requesting a verification codeΓÇª" : "Requesting a sign-in codeΓÇª";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/otp/request", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not send a sign-in code.");
+    otpPanel.classList.remove("hidden");
+    authMessage.textContent = data.message || "If an eligible account exists, a code will be sent.";
+  } catch (error) { authMessage.textContent = error.message; }
+  finally { otpSendButton.disabled = false; }
+}
+otpSendButton.addEventListener("click", requestEmailOtp);
+otpResendButton.addEventListener("click", requestEmailOtp);
+otpVerifyButton.addEventListener("click", async () => {
+  const email = document.getElementById("auth-email").value.trim();
+  const code = document.getElementById("otp-code").value.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    authMessage.textContent = "Enter a valid email address first.";
+    document.getElementById("auth-email").focus();
+    return;
+  }
+  if (!/^\d{6}$/.test(code)) {
+    authMessage.textContent = "Enter the six-digit code from your email.";
+    document.getElementById("otp-code").focus();
+    return;
+  }
+  otpVerifyButton.disabled = true;
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/auth/otp/verify", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ email, code })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The code could not be verified.");
+    authMessage.textContent = "Email verified. Signed in successfully.";
+    await refreshAccount();
+    window.setTimeout(() => dialog.close(), 650);
+  } catch (error) { authMessage.textContent = error.message; }
+  finally { otpVerifyButton.disabled = false; }
+});
+
+async function initializeGoogleSignIn() {
+  try {
+    const configResponse = await fetch("/api/v1/auth/google-client-config");
+    const config = await configResponse.json();
+    if (!config.client_id) return;
+    const drawButton = () => {
+      if (!window.google?.accounts?.id) return false;
+      window.google.accounts.id.initialize({
+        client_id: config.client_id,
+        callback: async (result) => {
+          try {
+            await getCsrf();
+            const response = await fetch("/api/v1/auth/google", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+              body: JSON.stringify({ credential: result.credential })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "Google sign-in failed.");
+            authMessage.textContent = "Signed in successfully.";
+            await refreshAccount();
+            window.setTimeout(() => dialog.close(), 650);
+          } catch (error) { authMessage.textContent = error.message; }
+        }
+      });
+      window.google.accounts.id.renderButton(document.getElementById("google-signin-button"),
+        { theme: "outline", size: "large", shape: "rectangular", text: "continue_with", width: 280 });
+      return true;
+    };
+    if (!drawButton()) {
+      const script = document.querySelector("script[src*=accounts.google.com/gsi/client]");
+      if (script) script.addEventListener("load", drawButton, { once: true });
+    }
+  } catch (_) { /* Password and email OTP remain available. */ }
+}
+initializeGoogleSignIn();
 loginOpen.addEventListener("click", () => showAuth("login"));
 registerOpen.addEventListener("click", () => showAuth("register"));
 switchButton.addEventListener("click", () => showAuth("register"));
 
 authForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  authMessage.textContent = "Please wait…";
+  authMessage.textContent = "Please waitΓÇª";
   authSubmit.disabled = true;
   try {
     await getCsrf();
@@ -54,7 +201,8 @@ authForm.addEventListener("submit", async (event) => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || data.message || "Unable to complete this request.");
     if (authMode === "register") {
-      authMessage.textContent = data.message || "Account created. Check your email to verify it.";
+      authMessage.textContent = data.message || "Account created. Enter the code sent to your email.";
+      otpPanel.classList.remove("hidden");
       return;
     }
     authMessage.textContent = "Signed in successfully.";
@@ -85,6 +233,9 @@ async function refreshAccount() {
     }
   } catch (_) {
     accountLabel.textContent = "Account status unavailable";
+    loginOpen.classList.remove("hidden");
+    registerOpen.classList.remove("hidden");
+    logoutButton.classList.add("hidden");
   }
 }
 logoutButton.addEventListener("click", async () => {
@@ -193,7 +344,7 @@ function addReportText(parent, tag, className, value) {
   return element;
 }
 
-function renderCredibilityReport(report) {
+function renderCredibilityReport(report, preparedSource = {}) {
   const resultsView = document.getElementById("results-view");
   const reportPanel = resultsView.querySelector(".results-empty");
   reportPanel.replaceChildren();
@@ -201,12 +352,20 @@ function renderCredibilityReport(report) {
     "Evidence review completed. Open the original sources before relying on a finding.";
 
   addReportText(reportPanel, "p", "results-kicker", "CREDOLENS FINDING");
+  if (preparedSource.title || preparedSource.type || preparedSource.doi || preparedSource.page_count) {
+    const sourceMeta = document.createElement("div");
+    sourceMeta.className = "prepared-source-meta";
+    const sourceTypeLabels = { pasted_text: "Pasted text", article_url: "Article URL", research_pdf: "Research PDF" };
+    const details = [sourceTypeLabels[preparedSource.type] || preparedSource.type, preparedSource.title, preparedSource.doi ? "DOI: " + preparedSource.doi : "", preparedSource.page_count ? preparedSource.page_count + " PDF pages" : ""];
+    sourceMeta.textContent = details.filter(Boolean).join(" ┬╖ ");
+    reportPanel.appendChild(sourceMeta);
+  }
   addReportText(reportPanel, "h3", "report-verdict", report.verdict || "Not enough evidence");
   addReportText(reportPanel, "p", "report-summary", report.summary || report.message || "No conclusive finding was available.");
   addReportText(reportPanel, "p", "report-meta",
-    "Scholarly records found: " + (report.sources_found ?? 0) +
-    " · Relevant candidates: " + (report.relevant_sources_found ?? 0) +
-    " · Sources cited: " + (report.sources_verified ?? 0));
+    "Sources discovered: " + (report.sources_found ?? 0) +
+    " ┬╖ Relevant candidates: " + (report.relevant_sources_found ?? 0) +
+    " ┬╖ Sources cited: " + (report.sources_verified ?? 0));
 
   if (Array.isArray(report.claims) && report.claims.length) {
     addReportText(reportPanel, "h4", "report-section-title", "Claim-by-claim review");
@@ -221,20 +380,72 @@ function renderCredibilityReport(report) {
         evidence.className = "source-item";
         addReportText(evidence, "strong", "", item.source?.title || "Source record");
         addReportText(evidence, "p", "", "Position: " + (item.stance || "unclear") + ". " + (item.reason || ""));
-        if (item.quote) addReportText(evidence, "blockquote", "", "“" + item.quote + "”");
+        if (item.quote) addReportText(evidence, "blockquote", "", "ΓÇ£" + item.quote + "ΓÇ¥");
         const url = item.source?.url || (item.source?.doi ? "https://doi.org/" + item.source.doi : "");
         if (url && /^https?:\/\//i.test(url)) {
           const link = document.createElement("a");
           link.href = url;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
-          link.textContent = "Open original source ↗";
+          link.textContent = "Open original source Γåù";
           evidence.appendChild(link);
+        }
+        const assessment = item.source?.source_assessment;
+        if (assessment && typeof assessment === "object") {
+          const warnings = Array.isArray(assessment.review_warnings)
+            ? assessment.review_warnings : [];
+          const metadata = assessment.metadata_completeness;
+          if (metadata || warnings.length) {
+            const quality = document.createElement("div");
+            quality.className = "source-assessment";
+            if (metadata) {
+              addReportText(quality, "p", "source-metadata-status",
+                "Record details: " + metadata.replaceAll("_", " "));
+            }
+            if (warnings.length) {
+              addReportText(quality, "strong", "", "Metadata to review");
+              const warningLabels = {
+                source_title_not_available: "Source title is missing from the record.",
+                search_provider_not_identified: "Search provider is not identified.",
+                author_not_identified_in_search_record: "Author is not identified in the search record.",
+                publication_date_not_available_in_search_record: "Publication date is not available in the search record.",
+                source_excerpt_not_available: "No source excerpt is available.",
+                source_url_not_available: "No source URL is available.",
+                doi_not_available_in_search_record: "DOI is not available in the scholarly record.",
+                publication_venue_not_available_in_search_record: "Publication venue is not available in the scholarly record.",
+                domain_not_available_for_review: "The domain could not be checked.",
+                source_url_uses_unencrypted_http: "The source uses an unencrypted HTTP address."
+              };
+              const warningList = document.createElement("ul");
+              warnings.forEach((warning) => {
+                addReportText(warningList, "li", "", warningLabels[warning] || warning.replaceAll("_", " "));
+              });
+              quality.appendChild(warningList);
+            }
+            if (assessment.metadata_fields_missing?.length) {
+              addReportText(quality, "p", "source-missing-fields",
+                "Missing record fields: " + assessment.metadata_fields_missing.join(", ").replaceAll("_", " "));
+            }
+            if (assessment.domain_indicator) {
+              addReportText(quality, "p", "source-domain-indicator",
+                "Domain indicator: " + assessment.domain_indicator.replaceAll("_", " "));
+            }
+            evidence.appendChild(quality);
+          }
+          if (assessment.limitations) {
+            addReportText(evidence, "p", "source-assessment-limitations",
+              assessment.limitations);
+          }
         }
         section.appendChild(evidence);
       });
       reportPanel.appendChild(section);
     });
+  }
+
+  if (!Array.isArray(report.claims) || !report.claims.length) {
+    addReportText(reportPanel, "p", "report-no-claims",
+      "No individual checkable claims were returned for this submission. Review the source records and limitations below.");
   }
 
   if (Array.isArray(report.limitations) && report.limitations.length) {
@@ -251,6 +462,7 @@ function renderCredibilityReport(report) {
 
 async function submitForCredibilityCheck(activeTab) {
   let preparedText = claimText.value.trim();
+  let preparedSource = { type: "pasted_text", title: "Pasted text" };
   if (activeTab !== "text") {
     await getCsrf();
     let preparedResponse;
@@ -273,6 +485,7 @@ async function submitForCredibilityCheck(activeTab) {
     const prepared = await preparedResponse.json();
     if (!preparedResponse.ok) throw new Error(prepared.error || "Could not prepare this content.");
     preparedText = prepared.source?.text || "";
+    preparedSource = prepared.source || { type: activeTab === "url" ? "article_url" : "research_pdf" };
   }
 
   await getCsrf();
@@ -283,7 +496,7 @@ async function submitForCredibilityCheck(activeTab) {
   });
   const report = await response.json();
   if (!response.ok) throw new Error(report.error || "Credibility checking could not be completed.");
-  renderCredibilityReport(report);
+  renderCredibilityReport(report, preparedSource);
 }
 
 checkButton.addEventListener("click", async () => {
@@ -319,7 +532,7 @@ checkButton.addEventListener("click", async () => {
   }
 
   checkButton.disabled = true;
-  checkButton.textContent = "Checking evidence…";
+  checkButton.textContent = "Checking evidenceΓÇª";
   checkerNotice.textContent = "Preparing your content and reviewing available evidence. This may take a little while.";
   try {
     await submitForCredibilityCheck(activeTab);
@@ -329,18 +542,45 @@ checkButton.addEventListener("click", async () => {
     document.getElementById("results-view").classList.add("hidden");
   } finally {
     checkButton.disabled = false;
-    checkButton.innerHTML = 'Check credibility <span aria-hidden="true">→</span>';
+    checkButton.innerHTML = 'Check credibility <span aria-hidden="true">ΓåÆ</span>';
   }
 });
 document.getElementById("new-check-button").addEventListener("click", () => {
   document.getElementById("results-view").classList.add("hidden");
+  checkerNotice.textContent = "Ready for another check. Choose a content type and submit when you are ready.";
   document.getElementById("checker").scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("year").textContent = new Date().getFullYear();
-document.getElementById("menu-toggle").addEventListener("click", (event) => {
-  const open = document.querySelector(".main-nav").classList.toggle("open");
-  event.currentTarget.setAttribute("aria-expanded", String(open));
+const menuToggle = document.getElementById("menu-toggle");
+const mainNav = document.querySelector(".main-nav");
+function closeMobileNav() {
+  mainNav.classList.remove("open");
+  menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.setAttribute("aria-label", "Open navigation");
+}
+menuToggle.addEventListener("click", () => {
+  const open = mainNav.classList.toggle("open");
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
 });
+mainNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", closeMobileNav));
+refreshAccount();
+
+// Add a PDF download action to each completed report. The browser's print
+// dialog lets the user save the report as a PDF without a third-party service.
+(function addReportDownloadButton() {
+  const heading = document.querySelector(".results-heading");
+  if (!heading || document.getElementById("download-report-button")) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "download-report-button";
+  button.className = "button button-quiet";
+  button.textContent = "Download report (PDF)";
+  button.addEventListener("click", () => window.print());
+  const newCheck = document.getElementById("new-check-button");
+  newCheck.insertAdjacentElement("afterend", button);
+})();
+
 // Account recovery actions use the same CSRF-protected API as sign-in.
 document.getElementById("forgot-password").addEventListener("click", async () => {
   const email = document.getElementById("auth-email").value.trim() ||
@@ -389,20 +629,3 @@ document.getElementById("resend-verification").addEventListener("click", async (
     button.disabled = false;
   }
 });
-
-refreshAccount();
-
-// Add a PDF download action to each completed report. The browser's print
-// dialog lets the user save the report as a PDF without a third-party service.
-(function addReportDownloadButton() {
-  const heading = document.querySelector(".results-heading");
-  if (!heading || document.getElementById("download-report-button")) return;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.id = "download-report-button";
-  button.className = "button button-quiet";
-  button.textContent = "Download report (PDF)";
-  button.addEventListener("click", () => window.print());
-  const newCheck = document.getElementById("new-check-button");
-  newCheck.insertAdjacentElement("afterend", button);
-})();

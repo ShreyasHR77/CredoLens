@@ -4,6 +4,7 @@ Model judgments are provisional. Every cited source and quotation is checked
 against retrieved records before it can appear in the returned report.
 """
 import json
+import re
 import time
 
 import requests
@@ -123,6 +124,7 @@ def _prepare_evidence(discovery):
                 "provider": source.get("provider"),
                 "year": source.get("year"),
                 "excerpt": excerpt,
+                "source_assessment": source.get("source_assessment") or {},
             }
             sources.append({"source_id": source_id, "excerpt": excerpt})
         claim_inputs.append({"claim": item.get("claim", ""), "sources": sources})
@@ -148,18 +150,79 @@ def _validate_result(result, source_lookup, expected_claims):
                 continue
             if quote not in source["excerpt"]:
                 continue
+            stance = item.get("stance")
+            if stance not in {"supports", "contradicts", "context", "unclear"}:
+                continue
             verified_evidence.append({
                 "source_id": source_id,
-                "stance": item.get("stance"),
+                "stance": stance,
                 "quote": quote,
                 "reason": item.get("reason", ""),
-                "source": {key: source[key] for key in
-                           ("title", "url", "doi", "provider", "year")},
+                "source": {
+                    **{key: source[key] for key in
+                       ("title", "url", "doi", "provider", "year")},
+                    "source_assessment": source.get("source_assessment") or {},
+                },
             })
+
+        assessment = generated.get("assessment")
+        if assessment not in {"supported", "disputed", "false", "not_enough_evidence"}:
+            assessment = "not_enough_evidence"
+
+        # Count distinct works/records, not merely distinct URLs or indexes.
+        # DOI is the strongest available identity; otherwise collapse matching
+        # normalized titles (common with syndicated copies), then canonical URL.
+        def distinct_source_key(item):
+            source = item["source"]
+            doi = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", (source.get("doi") or "").strip().casefold())
+            if doi:
+                return "doi:" + doi.rstrip("/")
+            title = re.sub(r"[^a-z0-9]+", " ", (source.get("title") or "").casefold()).strip()
+            if title:
+                return "title:" + title
+            url = (source.get("url") or "").strip().casefold().split("#", 1)[0].rstrip("/")
+            return "url:" + url if url else "id:" + item["source_id"]
+
+        source_ids_by_stance = {
+            stance: {
+                distinct_source_key(item) for item in verified_evidence
+                if item["stance"] == stance
+            }
+            for stance in ("supports", "contradicts")
+        }
+        all_source_keys = {distinct_source_key(item) for item in verified_evidence}
+        has_multiple_sources = len(all_source_keys) >= 2
+        has_distinct_supporting_records = (
+            has_multiple_sources and len(source_ids_by_stance["supports"]) >= 2
+        )
+        has_distinct_contradicting_records = (
+            has_multiple_sources and len(source_ids_by_stance["contradicts"]) >= 2
+        )
+        has_both_sides = (
+            bool(source_ids_by_stance["supports"] - source_ids_by_stance["contradicts"])
+            and bool(source_ids_by_stance["contradicts"] - source_ids_by_stance["supports"])
+        )
+
+        if (
+            assessment == "supported" and (
+                not has_distinct_supporting_records
+                or bool(source_ids_by_stance["contradicts"])
+            )
+        ) or (
+            assessment == "false" and (
+                not has_distinct_contradicting_records
+                or bool(source_ids_by_stance["supports"])
+            )
+        ) or (
+            assessment == "disputed" and not has_both_sides
+        ):
+            assessment = "not_enough_evidence"
+        if not verified_evidence:
+            assessment = "not_enough_evidence"
 
         verified_claims.append({
             "claim": expected["claim"],
-            "assessment": generated.get("assessment"),
+            "assessment": assessment,
             "explanation": generated.get("explanation", ""),
             "evidence": verified_evidence,
         })
@@ -169,12 +232,20 @@ def _validate_result(result, source_lookup, expected_claims):
         for claim in verified_claims for item in claim["evidence"]
         if item["source"].get("doi") or item["source"].get("url")
     }
-    verdict = result.get("verdict")
-    if verdict not in {"Supported", "Disputed", "False", "Not enough evidence"}:
-        raise EvaluationError("The evidence evaluator returned an unknown verdict.")
-    if verdict != "Not enough evidence" and len(cited_urls) < 2:
+    # Derive the overall label from validated per-claim assessments, not the
+    # model's free-standing summary label (which could contradict the claims).
+    assessments = {claim["assessment"] for claim in verified_claims}
+    if not assessments or assessments == {"not_enough_evidence"}:
         verdict = "Not enough evidence"
-    if not any(claim["evidence"] for claim in verified_claims):
+    elif "disputed" in assessments or (
+        "supported" in assessments and "false" in assessments
+    ):
+        verdict = "Disputed"
+    elif assessments == {"supported"}:
+        verdict = "Supported"
+    elif assessments == {"false"}:
+        verdict = "False"
+    else:
         verdict = "Not enough evidence"
 
     return {
@@ -187,6 +258,7 @@ def _validate_result(result, source_lookup, expected_claims):
             "Quotes and source identifiers were checked against retrieved records. "
             "This does not replace reading the full source or independently verifying its methods and context.",
             "A numerical credibility score is not assigned in this evaluation stage.",
+            "Directional findings require two distinct source records with matching evidence stances. Matching DOIs or titles are treated as one work; distinct records are not proof that publishers, authors, or reporting chains are independent.",
         ],
         "sources_verified": len(cited_urls),
         "message": "AI-assisted evidence assessment. The model is an analysis aid, not evidence; review the linked original sources.",
