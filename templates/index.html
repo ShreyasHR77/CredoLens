@@ -80,19 +80,16 @@
 
     <section class="sample-section" id="sample-report">
       <div class="section-heading">
-        <div><h2>See what a check looks like.</h2></div>
+        <div><h2>See how a report is structured.</h2></div>
         
       </div>
       <article class="report-preview" aria-label="Illustrative fact-check report">
         <div class="report-main">
           <div class="report-result">
-            <div class="verdict-label"><span class="verdict-dot"></span> Verdict</div>
+            <div class="verdict-label"><span class="verdict-dot"></span> Illustrative verdict</div>
             <h3>Supported</h3>
             <p class="report-summary">The claim is accurate under the stated condition. The boiling point changes with atmospheric pressure and purity.</p>
-            <div class="score-block">
-              <div><span class="score-number">98</span><span class="score-outof">/ 100</span></div>
-              <div class="score-copy"><strong>Strong supporting evidence</strong><span>Clear scientific reference; scope is stated.</span></div>
-            </div>
+            <p class="report-caveat"><strong>Illustrative example only.</strong> CredoLens does not assign a numerical score at this stage.</p>
           </div>
           <div class="report-detail">
             
@@ -115,14 +112,14 @@
       </div>
       <div class="process-list">
         <article class="process-step"><span class="item-number">01</span><div><h3>Break down the material</h3><p>We pick out statements that can be checked. Opinions and predictions are handled separately.</p></div></article>
-        <article class="process-step"><span class="item-number">02</span><div><h3>Find independent sources</h3><p>We look for original documents, trusted reference sites and independent news reports. An AI answer is never proof by itself.</p></div></article>
-        <article class="process-step"><span class="item-number">03</span><div><h3>Weigh what the sources say</h3><p>We compare sources, check dates and context, and look for facts that support or challenge the claim.</p></div></article>
-        <article class="process-step"><span class="item-number">04</span><div><h3>Explain the strength of evidence</h3><p>We check whether each source is reliable and relevant. Weak or missing evidence means less confidence.</p></div></article>
-        <article class="process-step"><span class="item-number">05</span><div><h3>Show the finding and its limits</h3><p>We show a verdict, score, results for each claim, source links and any warning signs. If we cannot find enough proof, we say so.</p></div></article>
+        <article class="process-step"><span class="item-number">02</span><div><h3>Find source records</h3><p>We search scholarly indexes and the general web for potentially relevant records. Duplicate papers and syndicated copies are treated cautiously; a different URL does not prove independence.</p></div></article>
+        <article class="process-step"><span class="item-number">03</span><div><h3>Weigh what the sources say</h3><p>We compare the available excerpts, dates and context, and identify material that appears to support or challenge the claim.</p></div></article>
+        <article class="process-step"><span class="item-number">04</span><div><h3>Explain the strength of evidence</h3><p>We show visible record details and limitations. Metadata completeness does not establish source reliability, research quality or truth.</p></div></article>
+        <article class="process-step"><span class="item-number">05</span><div><h3>Show the finding and its limits</h3><p>We show a claim-by-claim finding, source links and any warning signs. A numerical score is not currently assigned.</p></div></article>
       </div>
       <aside class="paper-check-note">
         <div><h3>Check research papers, too.</h3></div>
-        <p>For research papers, we check the DOI, publication details and available retraction records. A missing record does not automatically mean a paper is false.</p>
+        <p>Research-paper DOI, publication and retraction registry checks are available as a separate check. They are not automatically included in every claim review, and a missing record does not mean a paper is false.</p>
       </aside>
     </section>
 
@@ -146,7 +143,7 @@
         <article class="method-card">
           
           <h3>Look for agreement and disagreement.</h3>
-          <p>We compare sources and point out when they disagree. Several sites repeating one report do not count as separate proof.</p>
+          <p>We compare sources and point out when they disagree. Matching DOIs or titles are treated as one work. Several sites repeating one report do not count as separate proof.</p>
         </article>
       </div>
       <div class="method-promise">
@@ -164,12 +161,12 @@
     <section class="faq-section" id="faq">
       <div class="section-heading"><div><h2>Common questions.</h2></div></div>
       <div class="faq-list">
-        <details><summary>What is CredoLens?</summary><p>CredoLens helps you check claims in articles and research papers. It shows the evidence and sources behind its findings.</p></details>
-        <details><summary>How does it check a claim?</summary><p>It finds claims that can be checked, looks for reliable sources and compares what those sources say. You can open the links and review them yourself.</p></details>
+        <details><summary>What is CredoLens?</summary><p>CredoLens helps you examine claims in articles and research papers. It shows available evidence, source records and the limits of each finding.</p></details>
+        <details><summary>How does it check a claim?</summary><p>It extracts checkable claims, searches scholarly indexes and the general web, and compares the available evidence. You can open the source links and review them yourself; search results are not proof on their own.</p></details>
         <details><summary>Can it tell if a news story is fake?</summary><p>It can help check the facts in a story. It cannot promise that every claim can be proved. When there is not enough reliable information, it should say so.</p></details>
         <details><summary>Where does the evidence come from?</summary><p>Checks may use original research, official records, trusted reference sources and independent reporting. The report will show links to the sources it uses.</p></details>
         <details><summary>What does “Not enough evidence” mean?</summary><p>It means the available sources do not give a clear answer. It does not mean the claim is true or false.</p></details>
-        <details><summary>Can I check a research paper?</summary><p>CredoLens is being built to check paper details such as its DOI, publication information and available retraction records.</p></details>
+        <details><summary>Can I check a research paper?</summary><p>CredoLens can extract text from text-based PDFs and check DOI, publication and available retraction registry records. Scanned PDFs need OCR, which is not currently connected.</p></details>
         <details><summary>Is my content checked as soon as I add it?</summary><p>No. Your content is sent only after you choose to check it.</p></details>
       </div>
     </section>
@@ -189,7 +186,14 @@
       <label class="field-label" for="auth-email">EMAIL ADDRESS</label><input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
       <div id="password-login-fields"><label class="field-label" for="auth-password">PASSWORD</label><input id="auth-password" type="password" minlength="12" maxlength="128" required autocomplete="current-password" placeholder="At least 12 characters"></div>
       <button class="button button-dark dialog-submit" id="auth-submit" type="submit">Log in <span aria-hidden="true">→</span></button>
+      <button class="text-link auth-forgot-link" id="forgot-password-open" type="button">Forgot password?</button>
     </form>
+    <div id="forgot-password-panel" class="hidden">
+      <label class="field-label" for="forgot-email">EMAIL ADDRESS</label>
+      <input id="forgot-email" type="email" autocomplete="email" placeholder="you@example.com">
+      <button class="button button-dark dialog-submit" id="forgot-password-submit" type="button">Send reset instructions</button>
+      <button class="button button-quiet dialog-submit" id="forgot-password-back" type="button">Back to log in</button>
+    </div>
     <div id="email-otp-controls">
       <button class="button button-quiet dialog-submit" id="otp-send-button" type="button">Email me a sign-in code</button>
       <div id="otp-verify-panel" class="hidden">
