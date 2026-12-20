@@ -344,3 +344,33 @@ def test_same_doi_records_do_not_count_as_independent_corroboration():
 
     assert result["claims"][0]["assessment"] == "not_enough_evidence"
     assert result["verdict"] == "Not enough evidence"
+
+
+def test_same_title_syndicated_records_do_not_count_as_independent_corroboration():
+    claim = {"claim": "A sufficiently long factual claim.", "sources": []}
+    lookup = {
+        "c1s1": {"title": "Identical syndicated report", "url": "https://publisher-one.example/story",
+                 "doi": None, "provider": "Tavily", "year": None, "excerpt": "Evidence one."},
+        "c1s2": {"title": "Identical syndicated report", "url": "https://publisher-two.example/story",
+                 "doi": None, "provider": "Tavily", "year": None, "excerpt": "Evidence two."},
+    }
+    generated = {
+        "verdict": "Supported",
+        "summary": "The same report appears on two websites.",
+        "claims": [{
+            "claim": claim["claim"],
+            "assessment": "supported",
+            "explanation": "Both pages repeat the same report.",
+            "evidence": [
+                {"source_id": "c1s1", "stance": "supports", "quote": "Evidence one.", "reason": "Direct."},
+                {"source_id": "c1s2", "stance": "supports", "quote": "Evidence two.", "reason": "Syndicated copy."},
+            ],
+        }],
+        "limitations": [],
+    }
+
+    result = _validate_result(generated, lookup, [claim])
+
+    assert result["claims"][0]["assessment"] == "not_enough_evidence"
+    assert result["verdict"] == "Not enough evidence"
+    assert any("not proof that publishers" in item for item in result["limitations"])
