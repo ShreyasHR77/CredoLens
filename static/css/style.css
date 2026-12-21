@@ -616,3 +616,14 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
   #results-view .report-caveat { margin-top: 14px !important; padding: 10px 13px !important; }
   #results-view p, #results-view li { orphans: 3; widows: 3; }
 }
+
+ 
+/* Admin-only account and login activity dashboard */
+.admin-dashboard { padding: 54px 10%; background: #eeeae1; border-top: 1px solid var(--line); }
+.admin-dashboard h3 { font: 600 23px/1.2 var(--serif); margin: 22px 0 12px; }
+.admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.admin-table-wrap { overflow-x: auto; border: 1px solid var(--line); background: var(--white); }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; }
+.admin-table th, .admin-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-table th { background: #e8e3d9; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 850px) { .admin-grid { grid-template-columns: 1fr; } .admin-dashboard { padding: 38px 5%; } }
