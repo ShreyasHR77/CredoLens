@@ -25,6 +25,14 @@
     <button class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
   </header>
 
+  <section id="admin-dashboard" class="admin-dashboard hidden" aria-labelledby="admin-title">
+    <div class="section-heading"><div><p class="eyebrow">PRIVATE ADMIN AREA</p><h2 id="admin-title">Account & login activity</h2></div>
+      <button id="admin-refresh" class="button button-quiet" type="button">Refresh activity</button></div>
+    <p id="admin-status" class="notice" role="status"></p>
+    <div class="admin-grid"><div><h3>Registered accounts</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Email</th><th>Status</th><th>Created</th><th>Last login</th></tr></thead><tbody id="admin-users"></tbody></table></div></div>
+    <div><h3>Recent sign-ins</h3><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Email</th><th>Method</th><th>Time</th></tr></thead><tbody id="admin-logins"></tbody></table></div></div></div>
+  </section>
+
   <main>
     <section class="hero">
       <div class="hero-copy">
