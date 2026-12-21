@@ -1,6 +1,6 @@
 from flask import Blueprint, current_app, jsonify, request
 
-from app.extensions import limiter
+from app.extensions import csrf, limiter
 from app.services.evidence_retrieval import discover_evidence, extract_claims
 from app.services.web_evidence_retrieval import discover_web_evidence
 from app.services.evidence_comparison import build_comparison_dossier
@@ -154,6 +154,7 @@ def compare_claim_evidence():
 
 
 @analysis_bp.post("/evaluate")
+@csrf.exempt  # Public, unauthenticated endpoint used by the browser extension.
 @limiter.limit("2 per minute")
 def evaluate_claim_evidence():
     """Run an AI-assisted assessment over retrieved scholarly and general-web evidence candidates."""
