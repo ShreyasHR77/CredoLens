@@ -103,3 +103,22 @@ Auth tokens are cryptographically random, single-use, time-limited, and stored o
 - Configure exact trusted origins in `ALLOWED_ORIGINS`; do not use wildcard origins with credentials.
 - The default rate limiter uses in-memory storage for development. Use Redis-backed storage before running multiple production instances.
 - The responsive website UI is served from `templates/index.html`, `static/css/style.css`, and `static/js/app.js`. The current interface includes account access and recovery, text/URL/PDF input, evidence-review results, and a print-to-PDF report action. Browser extension work and production deployment remain separate future tasks.
+
+
+## Admin account and login activity
+
+To enable the private admin dashboard, add the email address of the account that should be an administrator to your local or deployment environment variables:
+
+```env
+ADMIN_EMAILS=your-admin-email@example.com
+```
+
+Use comma-separated addresses if more than one administrator is required. The matching account is granted admin access after its next successful password, email OTP, or Google sign-in. Sign out and sign in again if the account was already logged in when the setting was added.
+
+The admin dashboard displays registered account email, verification/active status, account creation time, last successful login, and recent sign-in method/time. Its API is protected by a server-side admin check. Passwords, password hashes, OTPs, and authentication tokens are never returned by the dashboard.
+
+Apply the database migration after pulling the changes:
+
+```powershell
+flask --app wsgi:app db upgrade
+```
