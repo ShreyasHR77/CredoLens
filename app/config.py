@@ -47,3 +47,5 @@ class Config:
         ).split(",") if item.strip()
     ]
     JSON_SORT_KEYS = False
+
+    ADMIN_EMAILS = {item.strip().lower() for item in os.getenv("ADMIN_EMAILS", "").split(",") if item.strip()}
