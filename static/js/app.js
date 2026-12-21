@@ -145,12 +145,26 @@ otpVerifyButton.addEventListener("click", async () => {
 });
 
 async function initializeGoogleSignIn() {
+  const buttonHost = document.getElementById("google-signin-button");
+  const googleWrap = document.getElementById("google-signin-wrap");
+  const divider = document.getElementById("auth-divider");
+  if (!buttonHost || !googleWrap) return;
+
+  googleWrap.classList.add("hidden");
+  if (divider) divider.classList.add("hidden");
+
   try {
-    const configResponse = await fetch("/api/v1/auth/google-client-config");
+    const configResponse = await fetch("/api/v1/auth/google-client-config", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    if (!configResponse.ok) throw new Error("Google sign-in configuration could not be loaded.");
     const config = await configResponse.json();
     if (!config.client_id) return;
+
+    let initialized = false;
     const drawButton = () => {
-      if (!window.google?.accounts?.id) return false;
+      if (initialized || !window.google?.accounts?.id) return false;
       window.google.accounts.id.initialize({
         client_id: config.client_id,
         callback: async (result) => {
@@ -169,15 +183,31 @@ async function initializeGoogleSignIn() {
           } catch (error) { authMessage.textContent = error.message; }
         }
       });
-      window.google.accounts.id.renderButton(document.getElementById("google-signin-button"),
-        { theme: "outline", size: "large", shape: "rectangular", text: "continue_with", width: 280 });
+      buttonHost.innerHTML = "";
+      window.google.accounts.id.renderButton(buttonHost, {
+        theme: "outline", size: "large", shape: "rectangular",
+        text: "continue_with", width: Math.min(320, Math.max(220, buttonHost.clientWidth || 320))
+      });
+      initialized = true;
+      googleWrap.classList.remove("hidden");
+      if (divider) divider.classList.remove("hidden");
       return true;
     };
-    if (!drawButton()) {
-      const script = document.querySelector("script[src*=accounts.google.com/gsi/client]");
-      if (script) script.addEventListener("load", drawButton, { once: true });
-    }
-  } catch (_) { /* Password and email OTP remain available. */ }
+
+    if (drawButton()) return;
+    const script = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+    if (script) script.addEventListener("load", drawButton, { once: true });
+    const startedAt = Date.now();
+    const retry = window.setInterval(() => {
+      if (drawButton() || Date.now() - startedAt > 12000) {
+        window.clearInterval(retry);
+      }
+    }, 100);
+  } catch (error) {
+    googleWrap.classList.add("hidden");
+    if (divider) divider.classList.add("hidden");
+    console.warn("CredoLens Google sign-in initialization:", error);
+  }
 }
 initializeGoogleSignIn();
 loginOpen.addEventListener("click", () => showAuth("login"));
