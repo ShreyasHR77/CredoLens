@@ -112,7 +112,7 @@ function renderReport(report) {
   }
   addText(resultBox, "p", report.message || "AI-assisted review only. Open original sources before relying on a finding.", "caveat");
 }
-document.getElementById("check").addEventListener("click", async () => {
+async function getCsrfToken(server) {\n  const response = await fetch(server + "/api/v1/csrf", { credentials: "include", cache: "no-store" });\n  const data = await response.json().catch(() => ({}));\n  if (!response.ok || !data.csrf_token) throw new Error("Could not start a secure session. Check the server URL and allowed origins.");\n  return data.csrf_token;\n}\ndocument.getElementById("check").addEventListener("click", async () => {
   const text = input.value.trim();
   if (text.length < 20) {
     status.textContent = "Add at least 20 characters before checking.";
@@ -128,10 +128,10 @@ document.getElementById("check").addEventListener("click", async () => {
   resultBox.classList.add("hidden");
   status.textContent = "Checking available evidence. This may take a little while…";
   try {
-    const response = await fetch(server + "/api/v1/analysis/evaluate", {
+    const csrfToken = await getCsrfToken(server);\n    const response = await fetch(server + "/api/v1/analysis/evaluate", {
       method: "POST",
       credentials: "include",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
       body: JSON.stringify({ text })
     });
     const data = await response.json().catch(() => ({}));
