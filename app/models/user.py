@@ -42,4 +42,5 @@ class User(db.Model):
             "email": self.email,
             "is_email_verified": self.is_email_verified,
             "created_at": self.created_at.isoformat(),
+            "is_admin": self.is_admin,
         }
