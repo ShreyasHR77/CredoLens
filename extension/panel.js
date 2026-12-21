@@ -7,7 +7,9 @@ const MAX_CHARS = 50000;
 input.maxLength = MAX_CHARS;
 
 function cleanServer(value) {
-  return value.trim().replace(/\/+$/, "");
+  let cleaned = value.trim();
+  while (cleaned.endsWith("/")) cleaned = cleaned.slice(0, -1);
+  return cleaned;
 }
 
 async function loadServer() {
