@@ -8,8 +8,17 @@
   <script src="panel.js" defer></script>
 </head>
 <body>
-  <header><div class="brand"><span class="mark">C</span><span>CredoLens</span></div><p>Check a page when you are ready.</p></header>
+  <header>
+    <div class="brand"><span class="mark">C</span><span>CredoLens</span></div>
+    <p>Independent reading. Evidence-led checking.</p>
+  </header>
   <main>
+    <section class="server-box">
+      <label for="server">CredoLens server URL</label>
+      <input id="server" type="url" placeholder="https://your-credolens-site.com">
+      <p class="hint">Use your deployed CredoLens URL, or http://127.0.0.1:5000 for local testing.</p>
+      <button id="save-server" class="secondary small">Save server</button>
+    </section>
     <div class="actions">
       <button id="selected" class="secondary">Use selected text</button>
       <button id="page" class="secondary">Use current page</button>
@@ -18,7 +27,8 @@
     <textarea id="content" placeholder="Select text on the page, use the current page, or paste text here."></textarea>
     <p id="count">0 characters</p>
     <button id="check" class="primary">Check credibility</button>
-    <p id="status" role="status">Nothing is sent until you choose Check credibility. The checking service is not connected yet.</p>
+    <p id="status" role="status">Nothing is sent until you choose Check credibility.</p>
+    <section id="result" class="result hidden" aria-live="polite"></section>
   </main>
 </body>
 </html>
