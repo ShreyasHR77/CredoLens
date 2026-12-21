@@ -22,7 +22,7 @@ def create_app(config_object=Config):
     csrf.init_app(app)
     limiter.init_app(app)
 
-    origins = app.config["ALLOWED_ORIGINS"]
+    origins = app.config["ALLOWED_ORIGINS"] + [r"chrome-extension://[a-p]{32}"]
     if origins:
         cors.init_app(
             app,
