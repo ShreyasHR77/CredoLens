@@ -160,3 +160,33 @@ def test_google_login_verifies_identity_and_creates_account(client):
     assert response.status_code == 200
     assert response.get_json()["user"]["email"] == "google-reader@example.com"
     assert client.get("/api/v1/auth/me").get_json()["user"] is not None
+
+
+
+def test_admin_login_activity_is_restricted_and_records_login(client, app):
+    with app.app_context():
+        admin = User(email="admin@example.com", is_email_verified=True, is_admin=True)
+        admin.set_password("a-strong-password-123")
+        reader = User(email="reader@example.com", is_email_verified=True)
+        reader.set_password("another-strong-password-456")
+        db.session.add_all([admin, reader])
+        db.session.commit()
+
+    assert client.get("/api/v1/auth/admin/login-activity").status_code == 401
+    denied = client.post("/api/v1/auth/login", json={
+        "email": "reader@example.com", "password": "another-strong-password-456"
+    })
+    assert denied.status_code == 200
+    assert client.get("/api/v1/auth/admin/login-activity").status_code == 403
+
+    client.post("/api/v1/auth/logout")
+    signed_in = client.post("/api/v1/auth/login", json={
+        "email": "admin@example.com", "password": "a-strong-password-123"
+    })
+    assert signed_in.status_code == 200
+    response = client.get("/api/v1/auth/admin/login-activity")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert {item["email"] for item in payload["users"]} == {"admin@example.com", "reader@example.com"}
+    assert payload["login_activity"][0]["method"] == "password"
+    assert "password_hash" not in payload["users"][0]
