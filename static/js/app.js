@@ -255,7 +255,14 @@ async function refreshAccount() {
       loginOpen.classList.add("hidden");
       registerOpen.classList.add("hidden");
       logoutButton.classList.remove("hidden");
+      if (user.is_admin) {
+        document.getElementById("admin-dashboard").classList.remove("hidden");
+        loadAdminActivity();
+      } else {
+        document.getElementById("admin-dashboard").classList.add("hidden");
+      }
     } else {
+      document.getElementById("admin-dashboard").classList.add("hidden");
       accountLabel.textContent = "Not signed in";
       loginOpen.classList.remove("hidden");
       registerOpen.classList.remove("hidden");
@@ -659,3 +666,44 @@ document.getElementById("resend-verification").addEventListener("click", async (
     button.disabled = false;
   }
 });
+
+ 
+async function loadAdminActivity() {
+  const panel = document.getElementById("admin-dashboard");
+  if (!panel || panel.classList.contains("hidden")) return;
+  const status = document.getElementById("admin-status");
+  status.textContent = "Loading account activity…";
+  try {
+    const response = await fetch("/api/v1/auth/admin/login-activity", {credentials:"same-origin"});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load admin activity.");
+    const usersBody = document.getElementById("admin-users");
+    const loginsBody = document.getElementById("admin-logins");
+    usersBody.replaceChildren();
+    loginsBody.replaceChildren();
+    const cell = (row, value) => {
+      const td = document.createElement("td");
+      td.textContent = value == null ? "—" : String(value);
+      row.appendChild(td);
+    };
+    (data.users || []).forEach((user) => {
+      const row = document.createElement("tr");
+      cell(row, user.email);
+      cell(row, (user.active ? "Active" : "Disabled") + (user.verified ? " · Verified" : " · Unverified") + (user.is_admin ? " · Admin" : ""));
+      cell(row, user.created_at ? new Date(user.created_at).toLocaleString() : "—");
+      cell(row, user.last_login_at ? new Date(user.last_login_at).toLocaleString() : "Never");
+      usersBody.appendChild(row);
+    });
+    (data.login_activity || []).forEach((event) => {
+      const row = document.createElement("tr");
+      cell(row, event.email);
+      cell(row, event.method.replaceAll("_", " "));
+      cell(row, event.occurred_at ? new Date(event.occurred_at).toLocaleString() : "—");
+      loginsBody.appendChild(row);
+    });
+    status.textContent = (data.users || []).length + " accounts · " + (data.login_activity || []).length + " recent sign-ins";
+  } catch (error) {
+    status.textContent = error.message || "Could not load admin activity.";
+  }
+}
+document.getElementById("admin-refresh")?.addEventListener("click", loadAdminActivity);
