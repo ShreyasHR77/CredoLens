@@ -8,7 +8,7 @@ from flask import Blueprint, current_app, jsonify, render_template_string, reque
 from sqlalchemy import select
 
 from app.extensions import db, limiter
-from app.models import AuthToken, User
+from app.models import AuthToken, LoginEvent, User
 from app.services.email_service import EmailDeliveryError, send_transactional_email
 
 auth_bp = Blueprint("auth", __name__)
@@ -190,7 +190,7 @@ def login():
     session.clear()
     session["user_id"] = user.id
     session.permanent = True
-    user.last_login_at = _now()
+    _record_login(user, "password")
     db.session.commit()
     return jsonify({"user": user.to_dict()}), 200
 
@@ -431,7 +431,7 @@ def verify_email_otp():
     session.clear()
     session["user_id"] = user.id
     session.permanent = True
-    user.last_login_at = _now()
+    _record_login(user, "email_otp")
     db.session.commit()
     return jsonify({"user": user.to_dict(), "message": "Email verified. You are signed in."}), 200
 
@@ -494,6 +494,45 @@ def google_login():
     session.clear()
     session["user_id"] = user.id
     session.permanent = True
-    user.last_login_at = _now()
+    _record_login(user, "google")
     db.session.commit()
     return jsonify({"user": user.to_dict()}), 200
+
+ 
+def _record_login(user, method):
+    allowed_admins = current_app.config.get("ADMIN_EMAILS", set())
+    if user.email.lower() in allowed_admins:
+        user.is_admin = True
+    user.last_login_at = _now()
+    db.session.add(LoginEvent(user_id=user.id, method=method, occurred_at=_now()))
+
+
+@auth_bp.get("/admin/login-activity")
+def admin_login_activity():
+    user_id = session.get("user_id")
+    if not user_id:
+        return jsonify({"error": "Authentication required."}), 401
+    current_user = db.session.get(User, user_id)
+    if current_user is None or not current_user.is_active or not current_user.is_admin:
+        return jsonify({"error": "Administrator access required."}), 403
+
+    users = db.session.scalars(select(User).order_by(User.created_at.desc()).limit(500)).all()
+    events = db.session.scalars(
+        select(LoginEvent).order_by(LoginEvent.occurred_at.desc()).limit(500)
+    ).all()
+    return jsonify({
+        "users": [{
+            "id": user.id,
+            "email": user.email,
+            "verified": user.is_email_verified,
+            "active": user.is_active,
+            "created_at": user.created_at.isoformat() if user.created_at else None,
+            "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
+            "is_admin": user.is_admin,
+        } for user in users],
+        "login_activity": [{
+            "email": event.user.email if event.user else "Deleted account",
+            "method": event.method,
+            "occurred_at": event.occurred_at.isoformat() if event.occurred_at else None,
+        } for event in events],
+    }), 200
