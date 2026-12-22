@@ -66,4 +66,11 @@ def create_app(config_object=Config):
     def rate_limited(_error):
         return jsonify({"error": "Too many requests. Please try again later."}), 429
 
+    @app.cli.command("sync-users-excel")
+    def sync_users_excel_command():
+        """Create or refresh the local registered-users Excel workbook."""
+        from app.services.user_excel_sync import sync_registered_users_to_excel
+        path = sync_registered_users_to_excel()
+        print(f"Registered users exported to: {path}")
+
     return app
