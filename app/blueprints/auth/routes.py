@@ -153,23 +153,45 @@ def register():
         return jsonify({"error": "Enter a valid email address."}), 400
     if len(password) < 12 or len(password) > 128:
         return jsonify({"error": "Password must be 12 to 128 characters long."}), 400
-    if db.session.scalar(select(User.id).where(User.email == normalized_email)):
-        return jsonify({"error": "An account with this email already exists."}), 409
 
-    user = User(email=normalized_email)
-    user.set_password(password)
-    db.session.add(user)
-    db.session.commit()
-    _sync_user_workbook_safely()
+    user = db.session.scalar(select(User).where(User.email == normalized_email))
+    is_new_user = user is None
+    if user is not None and (user.is_email_verified or not user.is_active):
+        return jsonify({"error": "An account with this email already exists. Please sign in instead."}), 409
 
-    sent, _wait = _issue_email_otp(user, "registration_otp")
+    if is_new_user:
+        user = User(email=normalized_email)
+        user.set_password(password)
+        db.session.add(user)
+        db.session.commit()
+    else:
+        # An earlier attempt may have created an unverified pending account.
+        # Allow the owner to retry registration and receive a fresh code.
+        user.set_password(password)
+        db.session.commit()
+
+    try:
+        sent, wait = _issue_email_otp(user, "registration_otp")
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Registration OTP flow failed")
+        sent, wait = False, 0
+
     if not sent:
+        if wait:
+            return jsonify({
+                "error": f"Please wait {wait} seconds before requesting another verification code."
+            }), 429
+        # Never leave an unusable account behind when delivery fails.
+        db.session.delete(user)
+        db.session.commit()
         return jsonify({
-            "message": "Account created, but the verification code could not be sent. Use Resend code to try again.",
-            "email_sent": False,
-        }), 201
+            "error": "We could not send the verification code, so no account was created. Please try again shortly."
+        }), 503
+
+    _sync_user_workbook_safely()
     return jsonify({
-        "message": "Account created. Enter the six-digit code sent to your email.",
+        "message": "Verification code sent. Enter the six-digit code from your email to activate your account.",
         "email_sent": True,
         "otp_required": True,
     }), 201
