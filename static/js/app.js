@@ -497,10 +497,115 @@ function renderCredibilityReport(report, preparedSource = {}) {
   resultsView.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+let loadedArticleSource = null;
+const loadArticleButton = document.getElementById("load-article-button");
+const articleReader = document.getElementById("article-reader");
+const readerContent = document.getElementById("reader-content");
+const readerTitle = document.getElementById("reader-title");
+const readerSource = document.getElementById("reader-source");
+const articleLoadStatus = document.getElementById("article-load-status");
+let selectionVerifyButton = null;
+
+function renderReaderText(text) {
+  readerContent.replaceChildren();
+  const blocks = String(text || "").split(/\n\s*\n/).map(value => value.trim()).filter(Boolean);
+  blocks.forEach((block, index) => {
+    const element = document.createElement(index === 0 ? "p" : "p");
+    element.textContent = block;
+    readerContent.appendChild(element);
+  });
+}
+
+async function loadArticleForReader() {
+  const url = articleUrl.value.trim();
+  if (!url || !articleUrl.validity.valid || !/^https?:\/\//i.test(url)) {
+    articleLoadStatus.textContent = "Enter a valid public article URL first.";
+    articleUrl.focus();
+    return;
+  }
+  loadArticleButton.disabled = true;
+  articleLoadStatus.textContent = "Loading article text…";
+  try {
+    await getCsrf();
+    const response = await fetch("/api/v1/analysis/prepare", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: JSON.stringify({ type: "url", url })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not load this article.");
+    loadedArticleSource = data.source;
+    readerTitle.textContent = data.source.title || "Article preview";
+    readerSource.textContent = data.source.source_url || url;
+    renderReaderText(data.source.text);
+    articleReader.classList.remove("hidden");
+    articleLoadStatus.textContent = "Article loaded. Select a passage to verify it.";
+    articleReader.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    loadedArticleSource = null;
+    articleReader.classList.add("hidden");
+    articleLoadStatus.textContent = error.message || "Could not load this article.";
+  } finally {
+    loadArticleButton.disabled = false;
+  }
+}
+loadArticleButton.addEventListener("click", loadArticleForReader);
+articleUrl.addEventListener("change", () => {
+  if (loadedArticleSource && loadedArticleSource.source_url !== articleUrl.value.trim()) {
+    loadedArticleSource = null;
+    articleReader.classList.add("hidden");
+  }
+});
+
+function getSelectionVerifyButton() {
+  if (selectionVerifyButton) return selectionVerifyButton;
+  selectionVerifyButton = document.createElement("button");
+  selectionVerifyButton.type = "button";
+  selectionVerifyButton.className = "selection-verify-button";
+  selectionVerifyButton.textContent = "✣ Verify with CredoLens";
+  selectionVerifyButton.addEventListener("mousedown", event => event.preventDefault());
+  selectionVerifyButton.addEventListener("click", () => {
+    const selected = window.getSelection()?.toString().trim() || "";
+    if (selected.length < 20) {
+      articleLoadStatus.textContent = "Select at least 20 characters to verify.";
+      selectionVerifyButton.classList.remove("visible");
+      return;
+    }
+    claimText.value = selected.slice(0, MAX_TEXT_LENGTH);
+    claimText.dispatchEvent(new Event("input", { bubbles: true }));
+    window.activateCredoLensTab("text");
+    checkerNotice.textContent = "Selected passage is ready. Starting its evidence review…";
+    selectionVerifyButton.classList.remove("visible");
+    checkButton.click();
+    document.getElementById("checker").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.body.appendChild(selectionVerifyButton);
+  return selectionVerifyButton;
+}
+document.addEventListener("selectionchange", () => {
+  const selected = window.getSelection();
+  if (!selected || selected.isCollapsed || !selected.toString().trim() ||
+      !articleReader.contains(selected.anchorNode) || !articleReader.contains(selected.focusNode)) {
+    selectionVerifyButton?.classList.remove("visible");
+    return;
+  }
+  const range = selected.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const button = getSelectionVerifyButton();
+  button.style.left = Math.max(12, Math.min(window.innerWidth - 210, rect.left + rect.width / 2 - 100)) + "px";
+  button.style.top = Math.max(12, rect.top - 48) + "px";
+  button.classList.add("visible");
+});
+
 async function submitForCredibilityCheck(activeTab) {
   let preparedText = claimText.value.trim();
   let preparedSource = { type: "pasted_text", title: "Pasted text" };
-  if (activeTab !== "text") {
+  if (activeTab === "url" && loadedArticleSource &&
+      loadedArticleSource.source_url === articleUrl.value.trim()) {
+    preparedText = loadedArticleSource.text;
+    preparedSource = loadedArticleSource;
+  } else if (activeTab !== "text") {
     await getCsrf();
     let preparedResponse;
     if (activeTab === "url") {
