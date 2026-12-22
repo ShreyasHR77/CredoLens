@@ -160,6 +160,7 @@ def register():
     user.set_password(password)
     db.session.add(user)
     db.session.commit()
+    _sync_user_workbook_safely()
 
     sent, _wait = _issue_email_otp(user, "registration_otp")
     if not sent:
