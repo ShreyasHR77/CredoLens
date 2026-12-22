@@ -556,7 +556,7 @@ let articleAutoLoadTimer = null;
 articleUrl.addEventListener("input", () => {
   window.clearTimeout(articleAutoLoadTimer);
   const value = articleUrl.value.trim();
-  if (!value || !/^https?:\\/\\//i.test(value)) return;
+  if (!value || !/^https?:\/\//i.test(value)) return;
   articleAutoLoadTimer = window.setTimeout(() => {
     if (articleUrl.value.trim() === value) loadArticleForReader();
   }, 900);
