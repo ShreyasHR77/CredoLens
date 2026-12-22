@@ -627,3 +627,21 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .admin-table th, .admin-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .admin-table th { background: #e8e3d9; font-size: 9px; letter-spacing: .06em; text-transform: uppercase; }
 @media (max-width: 850px) { .admin-grid { grid-template-columns: 1fr; } .admin-dashboard { padding: 38px 5%; } }
+
+
+/* Article reader and inline passage verification */
+.article-load-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.article-load-row #article-load-status{font:12px/1.5 var(--sans);color:var(--muted)}
+.article-load-row button:disabled{opacity:.6;cursor:wait}
+.article-reader{max-width:1120px;margin:28px auto 0;padding:clamp(22px,4vw,48px);background:#fff;border:1px solid var(--line);box-shadow:0 12px 40px rgba(35,32,25,.05)}
+.article-reader-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.article-reader-top h2{font:600 clamp(26px,4vw,42px)/1.15 var(--serif);max-width:780px;margin:8px 0}
+.article-reader-top #reader-source{font:12px/1.5 var(--sans);color:var(--muted);overflow-wrap:anywhere}
+.reader-status{font:600 10px var(--sans);color:#26734b;white-space:nowrap}
+.reader-content{max-width:760px;margin:32px auto 20px;font:18px/1.85 var(--serif);color:#292923}
+.reader-content p{margin:0 0 1.25em;max-width:none}
+.reader-hint{max-width:760px;margin:20px auto 0;padding-top:16px;border-top:1px solid var(--line);font:12px/1.6 var(--sans);color:var(--muted)}
+.selection-verify-button{position:fixed;z-index:9999;display:none;padding:10px 14px;border:0;border-radius:8px;background:#2055d6;color:#fff;font:600 12px var(--sans);box-shadow:0 5px 18px rgba(0,0,0,.2);cursor:pointer}
+.selection-verify-button.visible{display:block}
+.selection-verify-button:hover{background:#1745b8}
+@media(max-width:650px){.article-reader{margin:18px 12px 0;padding:20px 16px}.article-reader-top{display:block}.reader-status{display:inline-block;margin-top:8px}.reader-content{font-size:16px;line-height:1.8}.selection-verify-button{font-size:11px;padding:9px 11px}}
