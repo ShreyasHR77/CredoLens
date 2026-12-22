@@ -3,32 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>CredoLens</title>
+  <meta name="color-scheme" content="light">
+  <title>CredoLens — Evidence check</title>
   <link rel="stylesheet" href="panel.css">
   <script src="panel.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="brand"><span class="mark">C</span><span>CredoLens</span></div>
-    <p>Independent reading. Evidence-led checking.</p>
+  <header class="topbar">
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true">C<span>✓</span></span>
+      <div><div class="brand-name">CredoLens</div><div class="brand-caption">EVIDENCE INTELLIGENCE</div></div>
+    </div>
+    <span class="live-pill"><i></i> READY</span>
   </header>
   <main>
-    <section class="server-box">
-      <label for="server">CredoLens server URL</label>
-      <input id="server" type="url" placeholder="https://your-credolens-site.com">
-      <p class="hint">Use your deployed CredoLens URL, or http://127.0.0.1:5000 for local testing.</p>
-      <button id="save-server" class="secondary small">Save server</button>
+    <section class="intro">
+      <div class="eyebrow">READ WITH CONFIDENCE</div>
+      <h1>Look beyond the headline.</h1>
+      <p>Check claims against research and independent sources before you share or rely on them.</p>
     </section>
-    <div class="actions">
-      <button id="selected" class="secondary">Use selected text</button>
-      <button id="page" class="secondary">Use current page</button>
-    </div>
-    <label for="content">Text to check</label>
-    <textarea id="content" placeholder="Select text on the page, use the current page, or paste text here."></textarea>
-    <p id="count">0 characters</p>
-    <button id="check" class="primary">Check credibility</button>
-    <p id="status" role="status">Nothing is sent until you choose Check credibility.</p>
+    <section class="server-box">
+      <div class="section-heading"><span class="step">01</span><label for="server">Connection</label></div>
+      <div class="server-row"><input id="server" type="url" placeholder="https://your-credolens-site.com"><button id="save-server" class="secondary small">Save</button></div>
+      <p class="hint">Connect to your local or deployed CredoLens server.</p>
+    </section>
+    <section class="workspace">
+      <div class="section-heading"><span class="step">02</span><label for="content">Choose what to review</label></div>
+      <div class="actions">
+        <button id="selected" class="secondary action-button"><span class="action-icon">“</span><span><b>Selected text</b><small>Review a highlighted passage</small></span></button>
+        <button id="page" class="secondary action-button"><span class="action-icon">▤</span><span><b>Current page</b><small>Extract the article text</small></span></button>
+      </div>
+      <textarea id="content" placeholder="Paste an article or claim here…"></textarea>
+      <div class="editor-footer"><span>YOUR TEXT STAYS LOCAL UNTIL YOU CHECK</span><span id="count">0 characters</span></div>
+      <button id="check" class="primary"><span>Check credibility</span><span aria-hidden="true">↗</span></button>
+      <p id="status" role="status" aria-live="polite">Nothing is sent until you choose Check credibility.</p>
+    </section>
     <section id="result" class="result hidden" aria-live="polite"></section>
+    <footer>CredoLens provides an evidence-led assessment, not a guarantee of truth.</footer>
   </main>
 </body>
 </html>
