@@ -595,7 +595,16 @@ companionVerifyButton?.addEventListener("click", () => {
   claimText.value = selectedPassageText.slice(0, MAX_TEXT_LENGTH);
   claimText.dispatchEvent(new Event("input", { bubbles: true }));
   selectedPassageForCheck = true;
-  checkerNotice.textContent = "Selected passage is ready. Starting its evidence review…";
+  checkerNotice.textContent = "Your selected passage is being checked. The complete evidence report will appear below.";
+  const passageBox = document.getElementById("selected-passage");
+  const selectionTip = document.querySelector("#reader-companion .companion-tip");
+  if (passageBox) {
+    passageBox.textContent = "Verification started. Your complete credibility report and sources will appear below.";
+    passageBox.classList.add("verification-started");
+  }
+  if (selectionTip) selectionTip.hidden = true;
+  companionVerifyButton.disabled = true;
+  companionVerifyButton.textContent = "Verification started";
   checkButton.click();
   document.getElementById("results-view").scrollIntoView({ behavior: "smooth", block: "start" });
 });
