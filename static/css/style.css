@@ -709,3 +709,6 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 .reader-companion .companion-tip{line-height:1.6}
 @media(max-width:850px){.checker-section{padding-left:4%;padding-right:4%}.checker-panel{padding:20px 16px}.article-url-entry{grid-template-columns:1fr}.article-url-entry .button{width:100%}.reader-workspace{grid-template-columns:1fr}.reader-companion{position:static;order:2}.article-reader{min-height:460px}}
 @media(max-width:560px){.article-load-row{align-items:flex-start;flex-direction:column}.pdf-float-button{align-self:flex-start}.reader-content{font-size:17px}}
+
+.pdf-selected-name{font:11px/1.4 var(--sans);color:#6d716d;max-width:240px;overflow-wrap:anywhere}
+@media(max-width:560px){.pdf-selected-name{max-width:100%}}
