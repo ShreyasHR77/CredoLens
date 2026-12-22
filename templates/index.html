@@ -77,11 +77,22 @@
         <div class="checker-bottom"><span class="privacy-note">Your content is sent only when you choose Check credibility.</span><button class="button button-dark button-check" id="check-button" type="button">Check credibility <span aria-hidden="true">→</span></button></div>
         <p class="notice" id="checker-notice" role="status">Your content is sent only after you choose Check credibility.</p>
       </div>
-      <section class="article-reader hidden" id="article-reader" aria-label="Article reader">
-        <div class="article-reader-top"><div><p class="eyebrow">CREDOLENS READER</p><h2 id="reader-title">Article preview</h2><p id="reader-source"></p></div><span class="reader-status">Ready to read</span></div>
-        <article id="reader-content" class="reader-content"></article>
-        <p class="reader-hint">Select any sentence or paragraph to verify it with CredoLens.</p>
-      </section>
+      <div class="reader-workspace">
+        <section class="article-reader hidden" id="article-reader" aria-label="Article reader">
+          <div class="article-reader-top"><div><p class="eyebrow">CREDOLENS READER</p><h2 id="reader-title">Article preview</h2><p id="reader-source"></p></div><span class="reader-status">READY TO READ</span></div>
+          <article id="reader-content" class="reader-content"></article>
+          <p class="reader-hint">Select a sentence or paragraph to verify it with CredoLens.</p>
+        </section>
+        <aside class="reader-companion" id="reader-companion" aria-label="CredoLens reading companion">
+          <p class="eyebrow">✦ AI READING COMPANION</p>
+          <h3>Context, not just labels.</h3>
+          <p>Read the article on the left. Select any passage to check its claims against available evidence.</p>
+          <div class="companion-feature"><span>01</span><div><strong>Evidence-led checks</strong><small>See supporting sources and context.</small></div></div>
+          <div class="companion-feature"><span>02</span><div><strong>Passage verification</strong><small>Select text to verify a specific claim.</small></div></div>
+          <div class="companion-feature"><span>03</span><div><strong>Source transparency</strong><small>Review citations and limitations.</small></div></div>
+          <p class="companion-tip">Tip: select at least 20 characters in the article to begin a focused verification.</p>
+        </aside>
+      </div>
     </section>
 
 
@@ -137,40 +148,6 @@
     </section>
 
 
-    <section class="method-section" id="principles">
-      <div class="section-heading">
-        <div><h2>Not all sources carry the same weight.</h2></div>
-        
-      </div>
-      <div class="method-grid">
-        <article class="method-card">
-          
-          <h3>Prefer information close to the facts.</h3>
-          <p>Original studies, official records and direct statements are useful starting points. Trusted news reports can help explain the details.</p>
-        </article>
-        <article class="method-card">
-          
-          <h3>Check whether the source proves this claim.</h3>
-          <p>A trusted source may still not prove a particular claim. We check what it says, when it was published and whether it fits the claim.</p>
-        </article>
-        <article class="method-card">
-          
-          <h3>Look for agreement and disagreement.</h3>
-          <p>We compare sources and point out when they disagree. Matching DOIs or titles are treated as one work. Several sites repeating one report do not count as separate proof.</p>
-        </article>
-      </div>
-      <div class="method-promise">
-        <div><h3>Clear findings. No made-up proof.</h3></div>
-        <ul>
-          <li>Links to the sources.</li>
-          <li>Notes when information is old or disputed.</li>
-          <li>“Not enough evidence” when proof is missing.</li>
-          <li>An AI answer is not proof on its own.</li>
-        </ul>
-      </div>
-    </section>
-
-
     <section class="faq-section" id="faq">
       <div class="section-heading"><div><h2>Common questions.</h2></div></div>
       <div class="faq-list">
@@ -186,7 +163,14 @@
 
   </main>
 
-  <footer class="site-footer"><a class="brand" href="/"><span class="brand-mark">C</span><span>CredoLens</span></a><span>Check the facts. Follow the sources.</span><span>© <span id="year"></span> CredoLens</span></footer>
+  <footer class="site-footer site-footer-expanded">
+    <div class="footer-main">
+      <div class="footer-brand-block"><a class="brand" href="/"><span class="brand-mark">C</span><span>CredoLens</span></a><p>Read beyond the headline. Explore evidence, context and sources with confidence.</p><span class="footer-made">Made with <span aria-label="love">♥</span> in India</span></div>
+      <nav class="footer-links" aria-label="Footer navigation"><strong>Explore</strong><a href="/">Home</a><a href="#faq">FAQ</a><a href="#how-it-works">How it works</a></nav>
+      <div class="footer-support"><strong>Support</strong><p>Questions or feedback? We're happy to help.</p><a href="mailto:hrshreyas77@gmail.com">hrshreyas77@gmail.com</a></div>
+    </div>
+    <div class="footer-bottom"><span>Check the facts. Follow the sources.</span><span>© <span id="year"></span> CredoLens. All rights reserved.</span></div>
+  </footer>
 
   <dialog class="auth-dialog" id="auth-dialog">
     <form method="dialog" class="dialog-close-row"><button class="close-button" aria-label="Close">×</button></form>
