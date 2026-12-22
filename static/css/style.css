@@ -712,3 +712,22 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
 
 .pdf-selected-name{font:11px/1.4 var(--sans);color:#6d716d;max-width:240px;overflow-wrap:anywhere}
 @media(max-width:560px){.pdf-selected-name{max-width:100%}}
+
+
+/* Final CredoLens palette and layout refinements */
+:root{--paper:#f3f0e8;--white:#fffdf8;--ink:#20211f;--muted:#696a63;--line:#d6d0c5;--accent:#a4422f}
+.reader-companion{background:#f4f0e7;border-color:#d9d1c4;border-radius:10px;box-shadow:0 12px 34px rgba(48,39,27,.07)}
+.reader-companion .eyebrow,.companion-feature>span{color:var(--accent)}
+.bot-avatar{background:var(--accent);border-radius:8px}
+.bot-message p{border-color:#e2dbcf;background:#fffdf8;color:var(--ink)}
+.selected-passage{border-color:#c8b9a8;border-radius:7px;background:#fffdf8;color:#625d55}
+.companion-verify-button{background:var(--accent);border-color:var(--accent);border-radius:3px}
+.companion-verify-button:hover:not(:disabled){background:#873522;border-color:#873522}
+.companion-feature{border-color:#ded7cb}
+.reader-companion .companion-tip{background:#ebe5da;border-radius:5px;color:#625d55}
+.reader-companion h3{color:var(--ink)}
+.site-footer-expanded{margin-top:0}
+.faq-section{background:#fffdf8}
+.how-section{background:#eee9df}
+.process-step:hover{background:#e7e0d4}
+@media(max-width:760px){.site-footer-expanded{margin-top:0}.reader-companion{min-height:0}}
