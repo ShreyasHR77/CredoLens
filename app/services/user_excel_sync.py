@@ -1,6 +1,3 @@
-from pathlib import Path
-from datetime import datetime
-
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -26,7 +23,6 @@ def sync_registered_users_to_excel():
     for event in events:
         latest_methods.setdefault(event.user_id, event.method)
 
-    output = Path(db.engine.url.database or "instance/credo_lens.db")
     # Keep the workbook in Flask's instance directory, never alongside source files.
     from flask import current_app
     workbook_path = Path(current_app.instance_path) / "CredoLens_Registered_Users.xlsx"
