@@ -569,6 +569,7 @@ articleUrl.addEventListener("change", () => {
 });
 
 let selectedPassageText = "";
+let selectedPassageForCheck = false;
 const selectedPassageBox = document.getElementById("selected-passage");
 const companionVerifyButton = document.getElementById("companion-verify-button");
 function updateSelectedPassage(value) {
@@ -592,7 +593,7 @@ companionVerifyButton?.addEventListener("click", () => {
   if (selectedPassageText.length < 20) return;
   claimText.value = selectedPassageText.slice(0, MAX_TEXT_LENGTH);
   claimText.dispatchEvent(new Event("input", { bubbles: true }));
-  window.activateCredoLensTab("text");
+  selectedPassageForCheck = true;
   checkerNotice.textContent = "Selected passage is ready. Starting its evidence review…";
   checkButton.click();
   document.getElementById("results-view").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -645,7 +646,7 @@ async function submitForCredibilityCheck(activeTab) {
 }
 
 checkButton.addEventListener("click", async () => {
-  const activeTab = document.querySelector(".tab.active").dataset.tab;
+  const activeTab = selectedPassageForCheck ? "text" : document.querySelector(".tab.active").dataset.tab;
   if (activeTab === "text" && !claimText.value.trim()) {
     checkerNotice.textContent = "Paste an article or claim before continuing.";
     claimText.focus();
@@ -687,6 +688,7 @@ checkButton.addEventListener("click", async () => {
     document.getElementById("results-view").classList.add("hidden");
   } finally {
     checkButton.disabled = false;
+    selectedPassageForCheck = false;
     checkButton.innerHTML = 'Check credibility <span aria-hidden="true">→</span>';
   }
 });
