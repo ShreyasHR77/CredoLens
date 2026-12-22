@@ -54,19 +54,17 @@
       </div>
       <div class="checker-panel">
         <div class="tabs" role="tablist" aria-label="Content type">
-          <button type="button" class="tab active" role="tab" aria-controls="panel-text" aria-selected="true" data-tab="text" onclick="window.activateCredoLensTab('text')">Paste text</button>
-          <button type="button" class="tab" role="tab" aria-controls="panel-url" aria-selected="false" data-tab="url" onclick="window.activateCredoLensTab('url')">Article URL</button>
-          <button type="button" class="tab" role="tab" aria-controls="panel-pdf" aria-selected="false" data-tab="pdf" onclick="window.activateCredoLensTab('pdf')">Research PDF</button>
+          <button type="button" class="tab active" role="tab" aria-controls="panel-url" aria-selected="true" data-tab="url" onclick="window.activateCredoLensTab('url')">Article</button>
         </div>
-        <div class="tab-panel" id="panel-text" role="tabpanel">
+        <div class="tab-panel hidden" id="panel-text" role="tabpanel">
           <label class="field-label" for="claim-text">PASTE AN ARTICLE OR CLAIM</label>
           <textarea id="claim-text" rows="7" placeholder="Paste the passage you want to examine…"></textarea>
           <div class="input-foot"><span>For best results, include the full claim and its surrounding context.</span><span id="text-count">0 characters</span></div>
         </div>
-        <div class="tab-panel hidden" id="panel-url" role="tabpanel">
-          <label class="field-label" for="article-url">ARTICLE WEB ADDRESS</label>
-          <input id="article-url" type="url" placeholder="https://example.com/article">
-          <div class="article-load-row"><button class="button button-quiet" id="load-article-button" type="button">Load article <span aria-hidden="true">→</span></button><span id="article-load-status" role="status">Paste a public article URL, then load its readable content.</span></div>
+        <div class="tab-panel" id="panel-url" role="tabpanel">
+          <label class="field-label" for="article-url">PASTE AN ARTICLE LINK TO BEGIN</label>
+          <div class="article-url-entry"><input id="article-url" type="url" placeholder="https://paste-your-article-link-here.com" aria-label="Article URL"><button class="button button-dark" id="load-article-button" type="button">Open article →</button></div>
+          <div class="article-load-row"><span id="article-load-status" role="status">Your article will appear below. Select any passage to check it with CredoLens.</span><button class="button button-quiet pdf-float-button" id="open-pdf-tab" type="button">＋ Add research PDF</button></div>
         </div>
         <div class="tab-panel hidden" id="panel-pdf" role="tabpanel">
           <label class="field-label" for="research-file">UPLOAD A RESEARCH PAPER</label>
@@ -78,19 +76,21 @@
         <p class="notice" id="checker-notice" role="status">Your content is sent only after you choose Check credibility.</p>
       </div>
       <div class="reader-workspace">
-        <section class="article-reader hidden" id="article-reader" aria-label="Article reader">
-          <div class="article-reader-top"><div><p class="eyebrow">CREDOLENS READER</p><h2 id="reader-title">Article preview</h2><p id="reader-source"></p></div><span class="reader-status">READY TO READ</span></div>
-          <article id="reader-content" class="reader-content"></article>
+        <section class="article-reader" id="article-reader" aria-label="Article reader">
+          <div class="article-reader-top"><div><p class="eyebrow">CREDOLENS READER</p><h2 id="reader-title">Your reading space</h2><p id="reader-source">A sample passage is shown below so you can see how CredoLens works.</p></div><span class="reader-status">SAMPLE ARTICLE</span></div>
+          <article id="reader-content" class="reader-content"><p class="sample-reader-label">ILLUSTRATIVE SAMPLE · SELECT THE HIGHLIGHTED PASSAGE</p><h3>Why context matters when reading a claim</h3><p>Good information is more than a headline. A short statement can leave out important details about where a figure came from, when it was measured, or what conditions apply.</p><p><mark class="demo-highlight">A reliable check looks at the original evidence, the date and the surrounding context before deciding what a claim supports.</mark></p><p>Try selecting the highlighted sentence. CredoLens will let you send that passage for an evidence review and show the sources and limitations in the report below.</p></article>
           <p class="reader-hint">Select a sentence or paragraph to verify it with CredoLens.</p>
         </section>
-        <aside class="reader-companion hidden" id="reader-companion" aria-label="CredoLens reading companion">
+        <aside class="reader-companion" id="reader-companion" aria-label="CredoLens reading companion">
           <p class="eyebrow">✦ AI READING COMPANION</p>
           <h3>Context, not just labels.</h3>
-          <p>Read the article on the left. Select any passage to check its claims against available evidence.</p>
+          <div class="bot-message"><span class="bot-avatar">C</span><p>Hi! I’m your CredoLens reading companion. Select an important sentence in the article and I’ll help you examine the evidence behind it.</p></div>
+          <div class="selected-passage" id="selected-passage">Your selected passage will appear here.</div>
+          <button class="button button-dark companion-verify-button" id="companion-verify-button" type="button" disabled>Verify with CredoLens →</button>
           <div class="companion-feature"><span>01</span><div><strong>Evidence-led checks</strong><small>See supporting sources and context.</small></div></div>
           <div class="companion-feature"><span>02</span><div><strong>Passage verification</strong><small>Select text to verify a specific claim.</small></div></div>
           <div class="companion-feature"><span>03</span><div><strong>Source transparency</strong><small>Review citations and limitations.</small></div></div>
-          <p class="companion-tip">Tip: select at least 20 characters in the article to begin a focused verification.</p>
+          <p class="companion-tip">Select at least 20 characters in the article. Your full report and download option will appear below after verification.</p>
         </aside>
       </div>
     </section>
