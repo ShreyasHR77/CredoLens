@@ -66,7 +66,7 @@
         <div class="tab-panel hidden" id="panel-url" role="tabpanel">
           <label class="field-label" for="article-url">ARTICLE WEB ADDRESS</label>
           <input id="article-url" type="url" placeholder="https://example.com/article">
-          
+          <div class="article-load-row"><button class="button button-quiet" id="load-article-button" type="button">Load article <span aria-hidden="true">→</span></button><span id="article-load-status" role="status">Paste a public article URL, then load its readable content.</span></div>
         </div>
         <div class="tab-panel hidden" id="panel-pdf" role="tabpanel">
           <label class="field-label" for="research-file">UPLOAD A RESEARCH PAPER</label>
@@ -77,6 +77,11 @@
         <div class="checker-bottom"><span class="privacy-note">Your content is sent only when you choose Check credibility.</span><button class="button button-dark button-check" id="check-button" type="button">Check credibility <span aria-hidden="true">→</span></button></div>
         <p class="notice" id="checker-notice" role="status">Your content is sent only after you choose Check credibility.</p>
       </div>
+      <section class="article-reader hidden" id="article-reader" aria-label="Article reader">
+        <div class="article-reader-top"><div><p class="eyebrow">CREDOLENS READER</p><h2 id="reader-title">Article preview</h2><p id="reader-source"></p></div><span class="reader-status">Ready to read</span></div>
+        <article id="reader-content" class="reader-content"></article>
+        <p class="reader-hint">Select any sentence or paragraph to verify it with CredoLens.</p>
+      </section>
     </section>
 
 
