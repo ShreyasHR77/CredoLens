@@ -568,47 +568,39 @@ articleUrl.addEventListener("change", () => {
   }
 });
 
-function getSelectionVerifyButton() {
-  if (selectionVerifyButton) return selectionVerifyButton;
-  selectionVerifyButton = document.createElement("button");
-  selectionVerifyButton.type = "button";
-  selectionVerifyButton.className = "selection-verify-button";
-  selectionVerifyButton.textContent = "✣ Verify with CredoLens";
-  selectionVerifyButton.addEventListener("mousedown", event => event.preventDefault());
-  selectionVerifyButton.addEventListener("click", () => {
-    const selected = window.getSelection()?.toString().trim() || "";
-    if (selected.length < 20) {
-      articleLoadStatus.textContent = "Select at least 20 characters to verify.";
-      selectionVerifyButton.classList.remove("visible");
-      return;
-    }
-    claimText.value = selected.slice(0, MAX_TEXT_LENGTH);
-    claimText.dispatchEvent(new Event("input", { bubbles: true }));
-    window.activateCredoLensTab("text");
-    checkerNotice.textContent = "Selected passage is ready. Starting its evidence review…";
-    selectionVerifyButton.classList.remove("visible");
-    checkButton.click();
-    document.getElementById("checker").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  document.body.appendChild(selectionVerifyButton);
-  return selectionVerifyButton;
+let selectedPassageText = "";
+const selectedPassageBox = document.getElementById("selected-passage");
+const companionVerifyButton = document.getElementById("companion-verify-button");
+function updateSelectedPassage(value) {
+  selectedPassageText = String(value || "").trim();
+  if (!selectedPassageBox || !companionVerifyButton) return;
+  if (selectedPassageText.length >= 20) {
+    selectedPassageBox.textContent = "“" + selectedPassageText.slice(0, 520) + (selectedPassageText.length > 520 ? "…" : "") + "”";
+    companionVerifyButton.disabled = false;
+  } else {
+    selectedPassageBox.textContent = "Select at least 20 characters in the article. Your passage will appear here.";
+    companionVerifyButton.disabled = true;
+  }
 }
 document.addEventListener("selectionchange", () => {
   const selected = window.getSelection();
   if (!selected || selected.isCollapsed || !selected.toString().trim() ||
-      !articleReader.contains(selected.anchorNode) || !articleReader.contains(selected.focusNode)) {
-    selectionVerifyButton?.classList.remove("visible");
-    return;
-  }
-  const range = selected.getRangeAt(0);
-  const rect = range.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  const button = getSelectionVerifyButton();
-  button.style.left = Math.max(12, Math.min(window.innerWidth - 210, rect.left + rect.width / 2 - 100)) + "px";
-  button.style.top = Math.max(12, rect.top - 48) + "px";
-  button.classList.add("visible");
+      !articleReader.contains(selected.anchorNode) || !articleReader.contains(selected.focusNode)) return;
+  updateSelectedPassage(selected.toString());
 });
-
+companionVerifyButton?.addEventListener("click", () => {
+  if (selectedPassageText.length < 20) return;
+  claimText.value = selectedPassageText.slice(0, MAX_TEXT_LENGTH);
+  claimText.dispatchEvent(new Event("input", { bubbles: true }));
+  window.activateCredoLensTab("text");
+  checkerNotice.textContent = "Selected passage is ready. Starting its evidence review…";
+  checkButton.click();
+  document.getElementById("results-view").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+document.getElementById("open-pdf-tab")?.addEventListener("click", () => {
+  window.activateCredoLensTab("pdf");
+  document.getElementById("research-file").click();
+});
 async function submitForCredibilityCheck(activeTab) {
   let preparedText = claimText.value.trim();
   let preparedSource = { type: "pasted_text", title: "Pasted text" };
