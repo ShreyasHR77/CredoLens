@@ -740,7 +740,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
     height: min(76vh, 900px);
     min-height: 520px;
     overflow-y: auto;
-    overscroll-behavior: contain;
+    overscroll-behavior-y:auto;
     scrollbar-gutter: stable;
     scroll-behavior: smooth;
   }
@@ -750,7 +750,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var
     height:min(76vh,900px);
     min-height:520px;
     overflow-y:auto;
-    overscroll-behavior:contain;
+    overscroll-behavior-y:auto;
     scrollbar-gutter:stable;
     align-self:stretch;
     scroll-behavior:smooth;
