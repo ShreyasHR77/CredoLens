@@ -570,6 +570,7 @@ articleUrl.addEventListener("change", () => {
 
 let selectedPassageText = "";
 let selectedPassageForCheck = false;
+let selectedPdfForCheck = false;
 const selectedPassageBox = document.getElementById("selected-passage");
 const companionVerifyButton = document.getElementById("companion-verify-button");
 function updateSelectedPassage(value) {
@@ -599,8 +600,12 @@ companionVerifyButton?.addEventListener("click", () => {
   document.getElementById("results-view").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 document.getElementById("open-pdf-tab")?.addEventListener("click", () => {
-  window.activateCredoLensTab("pdf");
   document.getElementById("research-file").click();
+});
+researchFile.addEventListener("change", () => {
+  selectedPdfForCheck = Boolean(researchFile.files && researchFile.files[0]);
+  const status = document.getElementById("floating-pdf-name");
+  if (status) status.textContent = researchFile.files[0] ? researchFile.files[0].name : "No PDF selected";
 });
 async function submitForCredibilityCheck(activeTab) {
   let preparedText = claimText.value.trim();
@@ -646,7 +651,7 @@ async function submitForCredibilityCheck(activeTab) {
 }
 
 checkButton.addEventListener("click", async () => {
-  const activeTab = selectedPassageForCheck ? "text" : document.querySelector(".tab.active").dataset.tab;
+  const activeTab = selectedPassageForCheck ? "text" : (selectedPdfForCheck ? "pdf" : document.querySelector(".tab.active").dataset.tab);
   if (activeTab === "text" && !claimText.value.trim()) {
     checkerNotice.textContent = "Paste an article or claim before continuing.";
     claimText.focus();
@@ -689,6 +694,7 @@ checkButton.addEventListener("click", async () => {
   } finally {
     checkButton.disabled = false;
     selectedPassageForCheck = false;
+    selectedPdfForCheck = false;
     checkButton.innerHTML = 'Check credibility <span aria-hidden="true">→</span>';
   }
 });
