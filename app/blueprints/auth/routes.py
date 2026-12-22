@@ -192,6 +192,7 @@ def login():
     session.permanent = True
     _record_login(user, "password")
     db.session.commit()
+    _sync_user_workbook_safely()
     return jsonify({"user": user.to_dict()}), 200
 
 
@@ -433,6 +434,7 @@ def verify_email_otp():
     session.permanent = True
     _record_login(user, "email_otp")
     db.session.commit()
+    _sync_user_workbook_safely()
     return jsonify({"user": user.to_dict(), "message": "Email verified. You are signed in."}), 200
 
 
