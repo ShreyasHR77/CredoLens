@@ -496,9 +496,18 @@ def google_login():
     session.permanent = True
     _record_login(user, "google")
     db.session.commit()
+    _sync_user_workbook_safely()
     return jsonify({"user": user.to_dict()}), 200
 
- 
+
+def _sync_user_workbook_safely():
+    try:
+        from app.services.user_excel_sync import sync_registered_users_to_excel
+        sync_registered_users_to_excel()
+    except Exception:
+        current_app.logger.exception("Could not update the local registered-users workbook")
+
+
 def _record_login(user, method):
     allowed_admins = current_app.config.get("ADMIN_EMAILS", set())
     if user.email.lower() in allowed_admins:
