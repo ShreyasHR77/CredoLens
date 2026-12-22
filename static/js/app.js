@@ -500,6 +500,7 @@ function renderCredibilityReport(report, preparedSource = {}) {
 let loadedArticleSource = null;
 const loadArticleButton = document.getElementById("load-article-button");
 const articleReader = document.getElementById("article-reader");
+const readerCompanion = document.getElementById("reader-companion");
 const readerContent = document.getElementById("reader-content");
 const readerTitle = document.getElementById("reader-title");
 const readerSource = document.getElementById("reader-source");
@@ -539,6 +540,7 @@ async function loadArticleForReader() {
     readerSource.textContent = data.source.source_url || url;
     renderReaderText(data.source.text);
     articleReader.classList.remove("hidden");
+    readerCompanion?.classList.remove("hidden");
     articleLoadStatus.textContent = "Article loaded. Select a passage to verify it.";
     articleReader.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
@@ -551,11 +553,6 @@ async function loadArticleForReader() {
 }
 loadArticleButton.addEventListener("click", loadArticleForReader);
 let articleAutoLoadTimer = null;
-articleUrl.addEventListener("paste", () => {
-  window.setTimeout(() => {
-    if (articleUrl.value.trim()) loadArticleForReader();
-  }, 250);
-});
 articleUrl.addEventListener("input", () => {
   window.clearTimeout(articleAutoLoadTimer);
   const value = articleUrl.value.trim();
