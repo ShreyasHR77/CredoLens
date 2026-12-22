@@ -550,6 +550,20 @@ async function loadArticleForReader() {
   }
 }
 loadArticleButton.addEventListener("click", loadArticleForReader);
+let articleAutoLoadTimer = null;
+articleUrl.addEventListener("paste", () => {
+  window.setTimeout(() => {
+    if (articleUrl.value.trim()) loadArticleForReader();
+  }, 250);
+});
+articleUrl.addEventListener("input", () => {
+  window.clearTimeout(articleAutoLoadTimer);
+  const value = articleUrl.value.trim();
+  if (!value || !/^https?:\\/\\//i.test(value)) return;
+  articleAutoLoadTimer = window.setTimeout(() => {
+    if (articleUrl.value.trim() === value) loadArticleForReader();
+  }, 900);
+});
 articleUrl.addEventListener("change", () => {
   if (loadedArticleSource && loadedArticleSource.source_url !== articleUrl.value.trim()) {
     loadedArticleSource = null;
